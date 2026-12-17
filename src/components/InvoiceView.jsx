@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
+  Mail,
 } from 'lucide-react';
 import { COMPANY_INFO, formatINR } from '../constants/company';
 import {
@@ -134,6 +135,28 @@ const InvoiceView = ({ receipt, onReset }) => {
           <p className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-3.5 py-2">
             {shareHint}
           </p>
+        )}
+
+        {receipt.emailNotification && (
+          <div
+            className={`flex items-start gap-2.5 text-[11px] font-semibold rounded-xl px-3.5 py-2.5 border ${
+              receipt.emailNotification.studentsNotified?.length > 0 ||
+              receipt.emailNotification.teamNotified?.length > 0
+                ? 'text-emerald-800 bg-emerald-50/70 border-emerald-100'
+                : 'text-amber-800 bg-amber-50/80 border-amber-100'
+            }`}
+          >
+            <Mail size={14} className="mt-0.5 shrink-0" />
+            <span>
+              {receipt.emailNotification.studentsNotified?.length > 0 ||
+              receipt.emailNotification.teamNotified?.length > 0
+                ? `Email confirmation sent to ${[
+                    ...(receipt.emailNotification.studentsNotified || []),
+                    ...(receipt.emailNotification.teamNotified || []),
+                  ].join(', ')}`
+                : 'Invoice synced to TaskMatrix portal. Automated email dispatch requires SMTP/Gmail credentials on the backend.'}
+            </span>
+          </div>
         )}
       </div>
 
