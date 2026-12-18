@@ -164,57 +164,58 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
   };
 
   const inputBaseClass =
-    'w-full py-2.5 px-3.5 rounded-xl bg-[#f8fafc] border border-slate-200 text-xs font-medium text-slate-800 focus:bg-white focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none transition-all placeholder:text-slate-400';
+    'w-full min-h-[44px] py-2.5 px-3.5 rounded-xl bg-slate-50/70 border border-slate-300/90 text-sm font-medium text-slate-900 focus:bg-white focus:border-[#162467] focus:ring-4 focus:ring-[#162467]/10 outline-none transition-all placeholder:text-slate-400';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Workspace Hero Banner */}
-      <section className="bg-gradient-to-r from-[#162467] to-[#1e317a] text-white rounded-2xl p-6 md:p-7 shadow-sm space-y-5 print:hidden">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-          <div className="space-y-2">
+      <section className="bg-gradient-to-br from-[#0F172A] via-[#162467] to-[#0F4C5C] text-white rounded-2xl p-6 sm:p-7 lg:p-8 shadow-sm space-y-6 relative overflow-hidden print:hidden">
+        <div className="studio-grid-bg absolute inset-0 opacity-25 pointer-events-none" />
+        <div className="relative flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-white/15 text-cyan-200 text-[10px] font-bold uppercase tracking-wider">
+              <span className="px-3 py-1 rounded-full bg-white/15 text-teal-200 text-xs font-bold uppercase tracking-wider">
                 INV-{project?.referenceCode}
               </span>
-              <span className="px-3 py-1 rounded-full bg-teal-400/20 text-teal-100 border border-teal-300/30 text-[10px] font-bold uppercase tracking-wider">
+              <span className="px-3 py-1 rounded-full bg-teal-400/20 text-teal-100 border border-teal-300/30 text-xs font-semibold">
                 {project?.status === 'completed' ? 'Completed' : 'Active Project'}
               </span>
               {project?.category && (
-                <span className="px-3 py-1 rounded-full bg-white/10 text-indigo-100 text-[10px] font-semibold">
+                <span className="px-3 py-1 rounded-full bg-white/10 text-slate-200 text-xs font-medium">
                   {project.category}
                 </span>
               )}
             </div>
-            <h2 className="text-2xl font-bold tracking-tight">{project?.projectTitle}</h2>
-            <p className="text-xs text-indigo-100/85">
-              Logged in as <strong className="text-white">{student?.name}</strong> ({student?.email} &bull;{' '}
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">{project?.projectTitle}</h2>
+            <p className="text-sm text-slate-200/90">
+              Signed in as <strong className="text-white">{student?.name}</strong> ({student?.email} &bull;{' '}
               {student?.phone})
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onRefresh}
               disabled={refreshing}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-60"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-60"
             >
-              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+              <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
               Refresh
             </button>
             <button
               type="button"
               onClick={onLogout}
-              className="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-300/30 text-rose-100 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-300/30 text-rose-100 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors"
             >
-              <LogOut size={13} />
+              <LogOut size={14} />
               Logout
             </button>
           </div>
         </div>
 
         {/* 3 Workspace Navigation Tabs */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+        <div className="relative grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
           {[
             { id: 'progress', label: 'Live Progress & Updates', icon: Activity },
             { id: 'instructions', label: 'Instructions & Mail Upload', icon: FileUp },
@@ -227,13 +228,13 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                className={`min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all ${
                   active
                     ? 'bg-white text-[#162467] shadow-sm'
-                    : 'bg-white/10 text-indigo-100 hover:bg-white/20'
+                    : 'bg-white/10 text-slate-100 hover:bg-white/20 border border-white/10'
                 }`}
               >
-                <Icon size={14} />
+                <Icon size={16} />
                 {tab.label}
               </button>
             );

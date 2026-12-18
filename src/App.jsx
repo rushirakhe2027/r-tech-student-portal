@@ -16,19 +16,21 @@ import {
   Mail,
   Phone,
   User,
-  MapPin,
   CheckCircle2,
-  Building2,
   Check,
   LogIn,
   ClipboardEdit,
   LayoutDashboard,
   KeyRound,
   ArrowLeft,
+  ArrowRight,
   ShieldCheck,
   Hash,
   UserCheck,
+  Sparkles,
+  Lock,
 } from 'lucide-react';
+import BrandMark from './components/BrandMark';
 import {
   COMPANY_INFO,
   API_BASE_URL,
@@ -457,52 +459,55 @@ function App() {
   };
 
   const inputBaseClass =
-    'w-full py-2.5 rounded-xl bg-[#f8fafc] border border-slate-200 text-xs font-medium text-slate-800 focus:bg-white focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none transition-all placeholder:text-slate-400';
+    'w-full min-h-[44px] py-2.5 rounded-xl bg-slate-50/70 border border-slate-300/90 text-sm font-medium text-slate-900 focus:bg-white focus:border-[#162467] focus:ring-4 focus:ring-[#162467]/10 outline-none transition-all placeholder:text-slate-400';
+
+  const groupInputClass =
+    'w-full min-h-[44px] pl-9 pr-3 py-2.5 rounded-xl bg-white border border-slate-300/90 text-sm font-medium text-slate-900 focus:border-[#162467] focus:ring-4 focus:ring-[#162467]/10 outline-none transition-all placeholder:text-slate-400';
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] text-slate-900 py-6 md:py-9 px-4 md:px-6 selection:bg-[#162467] selection:text-white">
-      <div className="max-w-4xl mx-auto space-y-5">
-        {/* R Tech Solutions Header Card */}
-        <header className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-5 md:px-7 md:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
-          <div className="flex items-start gap-4">
-            <div className="w-11 h-11 rounded-xl bg-[#162467] text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
-              R
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                  {COMPANY_INFO.name}
-                </h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-cyan-50 text-cyan-600 border border-cyan-100 text-[10px] font-bold uppercase tracking-wider">
-                  Student Portal
-                </span>
-              </div>
-              <p className="text-xs font-medium text-slate-500 mt-0.5">{COMPANY_INFO.tagline}</p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-slate-500 mt-1.5">
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin size={12} className="text-teal-600" />
-                  {COMPANY_INFO.location}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Building2 size={12} className="text-slate-400" />
-                  {COMPANY_INFO.leaderRole}: {COMPANY_INFO.leaderName}
-                </span>
+    <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-900 selection:bg-[#162467] selection:text-white overflow-x-hidden">
+      {/* Full-Width Sticky Enterprise Navigation Bar */}
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 print:hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <BrandMark className="w-10 h-10 shrink-0 shadow-sm rounded-xl" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+                    {COMPANY_INFO.name}
+                  </h1>
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#162467] border border-slate-200 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                    Official Student Portal
+                  </span>
+                </div>
+                <p className="text-xs font-medium text-slate-500 truncate">
+                  {COMPANY_INFO.tagline} &bull; {COMPANY_INFO.location}
+                </p>
               </div>
             </div>
+
+            <a
+              href={`tel:${COMPANY_INFO.phone}`}
+              className="md:hidden inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-[#162467] text-xs font-semibold shrink-0"
+            >
+              <Phone size={13} />
+              Call
+            </a>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200">
+          <div className="flex flex-wrap items-center justify-between md:justify-end gap-2.5">
+            <div className="w-full sm:w-auto inline-grid grid-cols-2 sm:inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200">
               <button
                 type="button"
                 onClick={() => setPortalMode('register')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all ${
                   portalMode === 'register'
                     ? 'bg-[#162467] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <ClipboardEdit size={13} />
+                <ClipboardEdit size={14} />
                 Register Project
               </button>
               <button
@@ -510,7 +515,7 @@ function App() {
                 onClick={() =>
                   setPortalMode(studentToken && studentProject ? 'workspace' : 'login')
                 }
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all ${
                   portalMode === 'login' || portalMode === 'workspace'
                     ? 'bg-[#0f766e] text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -518,12 +523,12 @@ function App() {
               >
                 {studentToken && studentProject ? (
                   <>
-                    <LayoutDashboard size={13} />
+                    <LayoutDashboard size={14} />
                     My Workspace
                   </>
                 ) : (
                   <>
-                    <LogIn size={13} />
+                    <LogIn size={14} />
                     Student Login
                   </>
                 )}
@@ -532,13 +537,17 @@ function App() {
 
             <a
               href={`tel:${COMPANY_INFO.phone}`}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-50 border border-slate-200 text-[#162467] text-xs font-semibold hover:bg-slate-100 transition-colors shrink-0"
+              className="hidden md:inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[#162467] text-xs font-semibold hover:bg-slate-100 transition-colors shrink-0"
             >
-              <Phone size={13} className="text-[#162467]" />
-              +91 {COMPANY_INFO.phone}
+              <Phone size={13} className="text-[#0f766e]" />
+              {COMPANY_INFO.phoneDisplay}
             </a>
           </div>
-        </header>
+        </div>
+      </header>
+
+      {/* Main Viewport-Fitted Container */}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
 
         {portalMode === 'workspace' ? (
           loadingWorkspace && !studentProject ? (
@@ -585,32 +594,35 @@ function App() {
             }
           />
         ) : regOtpStep ? (
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
-            <div className="bg-gradient-to-r from-[#162467] to-[#1e317a] text-white p-6 md:p-7 space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
-                <ShieldCheck size={12} />
-                Step 2 of 2 &bull; Email Verification
+          <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-gradient-to-br from-[#0F172A] via-[#162467] to-[#0F4C5C] text-white p-6 sm:p-8 space-y-2 relative overflow-hidden">
+              <div className="studio-grid-bg absolute inset-0 opacity-25 pointer-events-none" />
+              <div className="relative space-y-2">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-wider text-teal-200">
+                  <ShieldCheck size={13} />
+                  Step 2 of 2 &bull; Email Verification
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
+                  Verify Email OTP to Register Project
+                </h2>
+                <p className="text-sm text-slate-200">
+                  We sent a 6-digit verification code to{' '}
+                  <strong className="text-white">
+                    {regOtpMeta?.email || groupMembers[0]?.email}
+                  </strong>{' '}
+                  for <strong>{regOtpMeta?.projectTitle || projectTitle}</strong>.
+                </p>
               </div>
-              <h2 className="text-xl font-bold tracking-tight">
-                Verify Email OTP to Register Project
-              </h2>
-              <p className="text-xs text-indigo-100/85">
-                We sent a 6-digit verification code to{' '}
-                <strong className="text-white">
-                  {regOtpMeta?.email || groupMembers[0]?.email}
-                </strong>{' '}
-                for <strong>{regOtpMeta?.projectTitle || projectTitle}</strong>.
-              </p>
             </div>
 
-            <form onSubmit={handleVerifyRegistrationAndSubmit} className="p-6 md:p-8 space-y-5">
+            <form onSubmit={handleVerifyRegistrationAndSubmit} className="p-6 sm:p-8 space-y-5">
               <div className="space-y-1.5">
                 <label htmlFor="reg-otp-input" className="block text-xs font-semibold text-slate-700">
                   Enter 6-Digit Email OTP *
                 </label>
                 <div className="relative max-w-xs">
                   <KeyRound
-                    size={15}
+                    size={16}
                     className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                   />
                   <input
@@ -623,13 +635,13 @@ function App() {
                     placeholder="123456"
                     value={regOtp}
                     onChange={(e) => setRegOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#f8fafc] border border-slate-200 text-base font-bold tracking-[0.35em] text-slate-900 focus:bg-white focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none"
+                    className="w-full min-h-[48px] pl-11 pr-4 py-3 rounded-xl bg-slate-50/70 border border-slate-300 text-lg font-bold tracking-[0.35em] text-slate-900 focus:bg-white focus:border-[#162467] focus:ring-4 focus:ring-[#162467]/10 outline-none"
                   />
                 </div>
               </div>
 
               {error && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium">
                   <div className="flex items-start gap-2.5">
                     <AlertCircle size={16} className="shrink-0 mt-0.5" />
                     <span>{error}</span>
@@ -638,7 +650,7 @@ function App() {
                     <button
                       type="button"
                       onClick={() => handleOpenStudentLogin()}
-                      className="px-3.5 py-2 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 hover:bg-[#111c52]"
+                      className="px-4 py-2 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 hover:bg-[#111c52]"
                     >
                       Go to Student Login &rarr;
                     </button>
@@ -646,8 +658,8 @@ function App() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div className="flex items-center gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-4">
                   <button
                     type="button"
                     onClick={() => {
@@ -655,9 +667,9 @@ function App() {
                       setRegOtp('');
                       setError('');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"
                   >
-                    <ArrowLeft size={14} />
+                    <ArrowLeft size={15} />
                     Edit Form Details
                   </button>
 
@@ -665,7 +677,7 @@ function App() {
                     type="button"
                     disabled={regOtpCooldown > 0 || submitting}
                     onClick={() => handleRequestRegistrationOtp()}
-                    className="text-xs font-semibold text-[#0f766e] hover:underline disabled:text-slate-400 disabled:no-underline"
+                    className="text-sm font-semibold text-[#0f766e] hover:underline disabled:text-slate-400 disabled:no-underline"
                   >
                     {regOtpCooldown > 0 ? `Resend OTP in ${regOtpCooldown}s` : 'Resend OTP'}
                   </button>
@@ -674,7 +686,7 @@ function App() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-3 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] text-white font-semibold text-xs shadow-sm flex items-center gap-2 disabled:opacity-60"
+                  className="min-h-[46px] px-6 py-3 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {submitting ? (
                     <>
@@ -683,7 +695,7 @@ function App() {
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 size={15} />
+                      <CheckCircle2 size={16} />
                       Verify OTP &amp; Generate Invoice
                     </>
                   )}
@@ -692,39 +704,77 @@ function App() {
             </form>
           </div>
         ) : (
-          <>
-            {/* 5-Pill Section Navigation Bar */}
-            <nav
-              aria-label="Form sections"
-              className="grid grid-cols-2 sm:grid-cols-5 gap-2.5"
-            >
-              {SECTION_TABS.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeSection === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => scrollToSection(tab.id)}
-                    className={`px-3.5 py-2.5 rounded-full text-xs font-semibold border transition-all flex items-center justify-center gap-2 ${
-                      isActive
-                        ? 'bg-[#162467] text-white border-[#162467] shadow-sm'
-                        : 'bg-white text-slate-600 border-slate-200/90 hover:border-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Icon size={13} className={isActive ? 'text-white' : 'text-slate-500'} />
-                    <span className="truncate">{tab.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+          <div className="space-y-6">
+            {/* Compact Studio Banner */}
+            <section className="bg-gradient-to-br from-[#0F172A] via-[#162467] to-[#0F4C5C] text-white rounded-2xl p-6 sm:p-7 shadow-sm relative overflow-hidden">
+              <div className="studio-grid-bg absolute inset-0 opacity-25 pointer-events-none" />
+              <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-2 max-w-2xl">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold uppercase tracking-wider text-teal-200">
+                    <Sparkles size={12} />
+                    Academic Project Intake &amp; Live Tracking
+                  </div>
+                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight">
+                    Register Your Project with {COMPANY_INFO.name}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed">
+                    Submit your group details, PRN/Roll numbers, and discussed abstract to receive
+                    your official PDF invoice and unlock your live student workspace.
+                  </p>
+                </div>
 
-            <form onSubmit={handleRequestRegistrationOtp} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2 shrink-0 text-xs">
+                  <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2">
+                    <ShieldCheck size={15} className="text-teal-300 shrink-0" />
+                    <span>Email OTP Verified Intake</span>
+                  </div>
+                  <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2">
+                    <Lock size={15} className="text-teal-300 shrink-0" />
+                    <span>1 Active Project Per Student</span>
+                  </div>
+                  <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2">
+                    <CheckCircle2 size={15} className="text-teal-300 shrink-0" />
+                    <span>Direct TaskMatrix Sync</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 12-Column Responsive Layout: Form (8 Cols) + Sticky Summary & Trust Rail (4 Cols) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+              <div className="lg:col-span-8 space-y-5 min-w-0">
+                {/* 5-Pill Section Navigation Bar */}
+                <nav
+                  aria-label="Form sections"
+                  className="grid grid-cols-2 sm:grid-cols-5 gap-2"
+                >
+                  {SECTION_TABS.map((tab) => {
+                    const Icon = tab.icon;
+                    const isActive = activeSection === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => scrollToSection(tab.id)}
+                        className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
+                          isActive
+                            ? 'bg-[#162467] text-white border-[#162467] shadow-sm'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Icon size={14} className={isActive ? 'text-white' : 'text-slate-500'} />
+                        <span className="truncate">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                <form onSubmit={handleRequestRegistrationOtp} className="space-y-5">
               {/* 1. Select Developer(s) */}
               <section
                 ref={sectionRefs.developers}
                 onFocusCapture={() => setActiveSection('developers')}
-                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-4"
+                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-28"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -808,7 +858,7 @@ function App() {
               <section
                 ref={sectionRefs.project}
                 onFocusCapture={() => setActiveSection('project')}
-                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-4"
+                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-28"
               >
                 <div>
                   <h2 className="text-[15px] font-bold text-slate-900">
@@ -1044,7 +1094,7 @@ function App() {
               <section
                 ref={sectionRefs.group}
                 onFocusCapture={() => setActiveSection('group')}
-                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-4"
+                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-28"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -1119,7 +1169,7 @@ function App() {
                               placeholder="Full Name"
                               value={member.name}
                               onChange={(e) => handleMemberChange(index, 'name', e.target.value)}
-                              className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none placeholder:text-slate-400"
+                              className={groupInputClass}
                             />
                           </div>
                         </div>
@@ -1127,13 +1177,13 @@ function App() {
                         <div className="space-y-1">
                           <label
                             htmlFor={`student-email-${index}`}
-                            className="block text-[11px] font-semibold text-slate-600"
+                            className="block text-xs font-semibold text-slate-600"
                           >
                             Email Address *
                           </label>
                           <div className="relative">
                             <Mail
-                              size={13}
+                              size={14}
                               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                             />
                             <input
@@ -1144,7 +1194,7 @@ function App() {
                               placeholder="student@college.edu"
                               value={member.email}
                               onChange={(e) => handleMemberChange(index, 'email', e.target.value)}
-                              className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none placeholder:text-slate-400"
+                              className={groupInputClass}
                             />
                           </div>
                         </div>
@@ -1152,13 +1202,13 @@ function App() {
                         <div className="space-y-1">
                           <label
                             htmlFor={`student-phone-${index}`}
-                            className="block text-[11px] font-semibold text-slate-600"
+                            className="block text-xs font-semibold text-slate-600"
                           >
                             Phone No *
                           </label>
                           <div className="relative">
                             <Phone
-                              size={13}
+                              size={14}
                               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                             />
                             <input
@@ -1169,7 +1219,7 @@ function App() {
                               placeholder="+91 98765 43210"
                               value={member.phone}
                               onChange={(e) => handleMemberChange(index, 'phone', e.target.value)}
-                              className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none placeholder:text-slate-400"
+                              className={groupInputClass}
                             />
                           </div>
                         </div>
@@ -1179,13 +1229,13 @@ function App() {
                         <div className="space-y-1">
                           <label
                             htmlFor={`student-prn-${index}`}
-                            className="block text-[11px] font-semibold text-slate-600"
+                            className="block text-xs font-semibold text-slate-600"
                           >
                             PRN No *
                           </label>
                           <div className="relative">
                             <Hash
-                              size={13}
+                              size={14}
                               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                             />
                             <input
@@ -1196,7 +1246,7 @@ function App() {
                               placeholder="e.g. 2023012345678"
                               value={member.prn}
                               onChange={(e) => handleMemberChange(index, 'prn', e.target.value)}
-                              className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none placeholder:text-slate-400"
+                              className={groupInputClass}
                             />
                           </div>
                         </div>
@@ -1204,13 +1254,13 @@ function App() {
                         <div className="space-y-1">
                           <label
                             htmlFor={`student-roll-${index}`}
-                            className="block text-[11px] font-semibold text-slate-600"
+                            className="block text-xs font-semibold text-slate-600"
                           >
                             Roll No *
                           </label>
                           <div className="relative">
                             <Hash
-                              size={13}
+                              size={14}
                               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                             />
                             <input
@@ -1221,7 +1271,7 @@ function App() {
                               placeholder="e.g. 42 / A-18"
                               value={member.rollNo}
                               onChange={(e) => handleMemberChange(index, 'rollNo', e.target.value)}
-                              className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none placeholder:text-slate-400"
+                              className={groupInputClass}
                             />
                           </div>
                         </div>
@@ -1235,7 +1285,7 @@ function App() {
               <section
                 ref={sectionRefs.cost}
                 onFocusCapture={() => setActiveSection('cost')}
-                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-4"
+                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-28"
               >
                 <div>
                   <h2 className="text-[15px] font-bold text-slate-900">
@@ -1396,7 +1446,7 @@ function App() {
               <section
                 ref={sectionRefs.abstract}
                 onFocusCapture={() => setActiveSection('abstract')}
-                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-4"
+                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-28"
               >
                 <div>
                   <h2 className="text-[15px] font-bold text-slate-900">
@@ -1433,7 +1483,7 @@ function App() {
                     placeholder="Describe the problem statement, core features, and workflow..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full p-3.5 rounded-xl bg-[#f8fafc] border border-slate-200 text-xs font-medium text-slate-800 focus:bg-white focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none resize-y placeholder:text-slate-400"
+                    className="w-full p-3.5 rounded-xl bg-slate-50/70 border border-slate-300/90 text-sm font-medium text-slate-900 focus:bg-white focus:border-[#162467] focus:ring-4 focus:ring-[#162467]/10 outline-none resize-y placeholder:text-slate-400"
                   />
                 </div>
 
@@ -1453,13 +1503,13 @@ function App() {
                     placeholder="What working output, modules, or deliverables do you expect?"
                     value={expectedOutcome}
                     onChange={(e) => setExpectedOutcome(e.target.value)}
-                    className="w-full p-3.5 rounded-xl bg-[#f8fafc] border border-slate-200 text-xs font-medium text-slate-800 focus:bg-white focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none resize-y placeholder:text-slate-400"
+                    className="w-full p-3.5 rounded-xl bg-slate-50/70 border border-slate-300/90 text-sm font-medium text-slate-900 focus:bg-white focus:border-[#162467] focus:ring-4 focus:ring-[#162467]/10 outline-none resize-y placeholder:text-slate-400"
                   />
                 </div>
               </section>
 
               {error && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium">
                   <div className="flex items-start gap-2.5">
                     <AlertCircle size={16} className="shrink-0 mt-0.5" />
                     <span>{error}</span>
@@ -1468,7 +1518,7 @@ function App() {
                     <button
                       type="button"
                       onClick={() => handleOpenStudentLogin()}
-                      className="px-3.5 py-2 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 hover:bg-[#111c52]"
+                      className="px-4 py-2 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 hover:bg-[#111c52]"
                     >
                       Go to Student Login &rarr;
                     </button>
@@ -1477,18 +1527,18 @@ function App() {
               )}
 
               {/* Bottom Submit Card */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-center justify-between gap-4">
-                <p className="text-xs text-slate-600">
-                  We&apos;ll email a quick 6-digit OTP to verify{' '}
-                  <strong className="font-bold text-slate-900">Student #1</strong> before generating
-                  your <strong className="font-bold text-slate-900">{COMPANY_INFO.name}</strong>{' '}
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p className="text-xs sm:text-sm text-slate-600">
+                  We&apos;ll email a 6-digit OTP to verify{' '}
+                  <strong className="font-semibold text-slate-900">Student #1</strong> before generating
+                  your <strong className="font-semibold text-slate-900">{COMPANY_INFO.name}</strong>{' '}
                   invoice.
                 </p>
 
                 <button
                   type="submit"
                   disabled={submitting || isOverpaid}
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#162467] hover:bg-[#111c52] text-white font-semibold text-xs shadow-sm active:scale-[0.99] transition-all disabled:opacity-60 disabled:pointer-events-none flex items-center justify-center gap-2 shrink-0"
+                  className="w-full sm:w-auto min-h-[46px] px-6 py-3 rounded-xl bg-[#162467] hover:bg-[#111c52] text-white font-semibold text-sm shadow-sm active:scale-[0.99] transition-all disabled:opacity-60 disabled:pointer-events-none flex items-center justify-center gap-2 shrink-0"
                 >
                   {submitting ? (
                     <>
@@ -1497,21 +1547,129 @@ function App() {
                     </>
                   ) : (
                     <>
-                      <ShieldCheck size={15} />
+                      <ShieldCheck size={16} />
                       Verify Email OTP &amp; Register
                     </>
                   )}
                 </button>
               </div>
-            </form>
-          </>
-        )}
+                </form>
+              </div>
 
-        <footer className="text-center text-[11px] font-medium text-slate-400 pb-4 pt-1 print:hidden">
-          {COMPANY_INFO.name} &bull; {COMPANY_INFO.location} &bull; {COMPANY_INFO.leaderRole}:{' '}
-          {COMPANY_INFO.leaderName} &bull; +91 {COMPANY_INFO.phone}
-        </footer>
-      </div>
+              {/* Right Sticky Live Summary & Trust Panel (4 Cols on Desktop) */}
+              <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Live Intake Summary
+                      </p>
+                      <h3 className="text-base font-bold text-slate-900 mt-0.5 truncate max-w-[260px]">
+                        {projectTitle.trim() || 'Untitled Project'}
+                      </h3>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold shrink-0">
+                      {category}
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 text-xs sm:text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500">Developers Assigned</span>
+                      <span className="font-semibold text-slate-900">
+                        {selectedDevelopers.length > 0
+                          ? `${selectedDevelopers.length} selected`
+                          : 'None yet'}
+                      </span>
+                    </div>
+                    {selectedDevelopers.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedDevelopers.map((dev, i) => (
+                          <span
+                            key={dev}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                              i === 0
+                                ? 'bg-[#162467] text-white'
+                                : 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            {toTitleCaseName(dev)}
+                            {i === 0 ? ' (Lead)' : ''}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="text-slate-500">Student Group</span>
+                      <span className="font-semibold text-slate-900">
+                        {groupMembers.length} member{groupMembers.length > 1 ? 's' : ''}
+                      </span>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                      <div className="flex justify-between text-xs text-slate-600">
+                        <span>Total Project Cost</span>
+                        <span className="font-bold text-slate-900">{formatINR(numericTotal)}</span>
+                      </div>
+                      <div className="flex justify-between text-xs text-slate-600">
+                        <span>Advance Paid ({paymentMode})</span>
+                        <span className="font-bold text-[#0f766e]">{formatINR(numericAdvance)}</span>
+                      </div>
+                      <div className="pt-2 border-t border-slate-200 flex justify-between items-center">
+                        <span className="text-xs font-semibold text-slate-700">Remaining Due</span>
+                        <span className="text-base font-bold text-[#162467]">
+                          {isOverpaid ? 'Invalid' : formatINR(remainingAmount)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+                  <div className="flex items-center gap-3">
+                    <BrandMark className="w-9 h-9 rounded-lg shrink-0" />
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">{COMPANY_INFO.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {COMPANY_INFO.leaderRole}: {COMPANY_INFO.leaderName}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Already registered your project? Sign in directly with your registered Email ID,
+                    Phone Number, and Email OTP to view progress or send instructions.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenStudentLogin()}
+                    className="w-full min-h-[42px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+                  >
+                    Already Registered? Student Login
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+              </aside>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <footer className="w-full border-t border-slate-200 bg-white mt-auto print:hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-medium text-slate-500">
+          <span>
+            &copy; {new Date().getFullYear()} {COMPANY_INFO.name} &bull; {COMPANY_INFO.location}
+          </span>
+          <span>
+            {COMPANY_INFO.leaderRole}: <strong className="text-slate-700">{COMPANY_INFO.leaderName}</strong> &bull;{' '}
+            <a href={`tel:${COMPANY_INFO.phone}`} className="text-[#162467] font-semibold hover:underline">
+              {COMPANY_INFO.phoneDisplay}
+            </a>
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }
