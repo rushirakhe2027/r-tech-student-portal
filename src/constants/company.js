@@ -1,5 +1,6 @@
 export const COMPANY_INFO = {
-  name: 'R TECH SOLUTIONS',
+  name: 'R Tech Solutions',
+  upperName: 'R TECH SOLUTIONS',
   tagline: 'Software Engineering & Academic Project Studio',
   location: 'Solapur, Maharashtra',
   phone: '7264002076',
@@ -14,11 +15,19 @@ export const API_BASE_URL = (
 ).replace(/\/$/, '');
 
 export const DEFAULT_DEVELOPERS = [
-  { id: 'rushikesh-rakhe', name: 'RUSHIKESH RAKHE', role: 'CEO & Lead Developer' },
-  { id: 'pratik-gaikwad', name: 'PRATIK GAIKWAD', role: 'Developer' },
-  { id: 'prem-sawant', name: 'PREM SAWANT', role: 'Developer' },
-  { id: 'sumit-gaikwad', name: 'SUMIT GAIKWAD', role: 'Developer' },
+  { id: 'rushikesh-rakhe', name: 'RUSHIKESH RAKHE', displayName: 'Rushikesh Rakhe', role: 'Lead Developer' },
+  { id: 'pratik-gaikwad', name: 'PRATIK GAIKWAD', displayName: 'Pratik Gaikwad', role: 'Developer' },
+  { id: 'prem-sawant', name: 'PREM SAWANT', displayName: 'Prem Sawant', role: 'Developer' },
+  { id: 'sumit-gaikwad', name: 'SUMIT GAIKWAD', displayName: 'Sumit Gaikwad', role: 'Developer' },
 ];
+
+export const toTitleCaseName = (name = '') =>
+  String(name)
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
 
 export const DEFAULT_DOMAINS = [
   'Web Development',

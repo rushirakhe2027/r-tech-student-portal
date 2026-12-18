@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Mail,
 } from 'lucide-react';
-import { COMPANY_INFO, formatINR } from '../constants/company';
+import { COMPANY_INFO, toTitleCaseName, formatINR } from '../constants/company';
 import {
   getInvoiceNumber,
   buildWhatsAppMessage,
@@ -56,18 +56,18 @@ const InvoiceView = ({ receipt, onReset }) => {
 
   return (
     <div className="space-y-5">
-      {/* Action Toolbar (Hidden in print/PDF export) */}
-      <div className="bg-white rounded-3xl border border-slate-100 p-4 md:p-5 shadow-sm space-y-3 print:hidden">
+      {/* Action Toolbar */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-3 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
+            <div className="w-10 h-10 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center text-[#0f766e]">
               <CheckCircle2 size={20} />
             </div>
             <div>
-              <p className="text-xs font-black text-slate-900 uppercase tracking-wide">
-                Project Registered & Invoice Ready
+              <p className="text-sm font-bold text-slate-900">
+                Project Registered &amp; Invoice Ready
               </p>
-              <p className="text-[11px] font-medium text-slate-500">
+              <p className="text-xs font-medium text-slate-500">
                 Download your invoice PDF or share directly to your WhatsApp group.
               </p>
             </div>
@@ -76,7 +76,7 @@ const InvoiceView = ({ receipt, onReset }) => {
           <button
             type="button"
             onClick={onReset}
-            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 flex items-center gap-2"
+            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 flex items-center gap-2 transition-colors"
           >
             <RefreshCw size={13} />
             New Form
@@ -87,7 +87,7 @@ const InvoiceView = ({ receipt, onReset }) => {
           <button
             type="button"
             onClick={handleWhatsAppGroupShare}
-            className="px-4 py-3 rounded-2xl bg-[#25D366] text-white font-black text-[10px] uppercase tracking-widest shadow-md hover:brightness-95 active:scale-95 transition-all flex items-center justify-center gap-2"
+            className="px-4 py-2.5 rounded-xl bg-[#25D366] text-white font-semibold text-xs shadow-sm hover:brightness-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
           >
             <MessageCircle size={15} />
             Send to WhatsApp Group
@@ -96,7 +96,7 @@ const InvoiceView = ({ receipt, onReset }) => {
           <button
             type="button"
             onClick={() => downloadInvoicePdf(receipt)}
-            className="px-4 py-3 rounded-2xl bg-[#121212] text-white font-black text-[10px] uppercase tracking-widest shadow-md hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2"
+            className="px-4 py-2.5 rounded-xl bg-[#162467] hover:bg-[#111c52] text-white font-semibold text-xs shadow-sm active:scale-[0.99] transition-all flex items-center justify-center gap-2"
           >
             <Download size={15} />
             Download Invoice PDF
@@ -105,7 +105,7 @@ const InvoiceView = ({ receipt, onReset }) => {
           <button
             type="button"
             onClick={() => openWhatsAppDirectToCeo(receipt)}
-            className="px-4 py-3 rounded-2xl bg-slate-900 text-white font-black text-[10px] uppercase tracking-widest hover:bg-black active:scale-95 transition-all flex items-center justify-center gap-2"
+            className="px-4 py-2.5 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] text-white font-semibold text-xs active:scale-[0.99] transition-all flex items-center justify-center gap-2"
           >
             <Send size={14} />
             WhatsApp CEO ({COMPANY_INFO.phone})
@@ -115,15 +115,15 @@ const InvoiceView = ({ receipt, onReset }) => {
             <button
               type="button"
               onClick={handleCopySummary}
-              className="flex-1 px-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 font-black text-[10px] uppercase tracking-widest hover:bg-slate-100 flex items-center justify-center gap-1.5"
+              className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100 flex items-center justify-center gap-1.5"
             >
-              {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+              {copied ? <Check size={14} className="text-[#0f766e]" /> : <Copy size={14} />}
               {copied ? 'Copied' : 'Copy'}
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex-1 px-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700 font-black text-[10px] uppercase tracking-widest hover:bg-slate-100 flex items-center justify-center gap-1.5"
+              className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100 flex items-center justify-center gap-1.5"
             >
               <Printer size={14} />
               Print
@@ -132,17 +132,17 @@ const InvoiceView = ({ receipt, onReset }) => {
         </div>
 
         {shareHint && (
-          <p className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-3.5 py-2">
+          <p className="text-xs font-medium text-teal-800 bg-teal-50 border border-teal-100 rounded-xl px-3.5 py-2">
             {shareHint}
           </p>
         )}
 
         {receipt.emailNotification && (
           <div
-            className={`flex items-start gap-2.5 text-[11px] font-semibold rounded-xl px-3.5 py-2.5 border ${
+            className={`flex items-start gap-2.5 text-xs font-medium rounded-xl px-3.5 py-2.5 border ${
               receipt.emailNotification.studentsNotified?.length > 0 ||
               receipt.emailNotification.teamNotified?.length > 0
-                ? 'text-emerald-800 bg-emerald-50/70 border-emerald-100'
+                ? 'text-teal-800 bg-teal-50/70 border-teal-100'
                 : 'text-amber-800 bg-amber-50/80 border-amber-100'
             }`}
           >
@@ -161,54 +161,54 @@ const InvoiceView = ({ receipt, onReset }) => {
       </div>
 
       {/* Printable Official Invoice Document */}
-      <div className="bg-white rounded-[2rem] border border-slate-200 shadow-xl overflow-hidden print:shadow-none print:rounded-none print:border-slate-300">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden print:shadow-none print:rounded-none print:border-slate-300">
         {/* Company Header Band */}
-        <div className="bg-[#121212] text-white p-6 md:p-8 flex flex-col md:flex-row justify-between gap-6">
+        <div className="bg-gradient-to-r from-[#162467] to-[#1e317a] text-white p-6 md:p-8 flex flex-col md:flex-row justify-between gap-6">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[9px] font-black uppercase tracking-widest text-white/80">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
               <ShieldCheck size={12} />
               Official Project Invoice
             </div>
-            <h2 className="text-2xl md:text-3xl font-black tracking-tight uppercase italic">
+            <h2 className="text-2xl md:text-3xl font-bold tracking-tight">
               {COMPANY_INFO.name}
             </h2>
-            <p className="text-xs font-medium text-white/70">{COMPANY_INFO.tagline}</p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-white/80 pt-1">
+            <p className="text-xs font-medium text-indigo-100/80">{COMPANY_INFO.tagline}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-indigo-100/90 pt-1">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin size={13} />
+                <MapPin size={13} className="text-cyan-300" />
                 {COMPANY_INFO.location}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Phone size={13} />
+                <Phone size={13} className="text-cyan-300" />
                 {COMPANY_INFO.phoneDisplay}
               </span>
             </div>
-            <p className="text-[11px] font-bold text-white/70">
-              {COMPANY_INFO.leaderRole}: <span className="text-white">{COMPANY_INFO.leaderName}</span>
+            <p className="text-xs font-medium text-indigo-100/80">
+              {COMPANY_INFO.leaderRole}: <span className="text-white font-semibold">{COMPANY_INFO.leaderName}</span>
             </p>
           </div>
 
           <div className="md:text-right flex flex-col justify-between gap-3">
             <div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-white/50">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-200/80">
                 Invoice Number
               </p>
-              <p className="text-xl font-black tracking-wider">{invoiceNo}</p>
-              <p className="text-[11px] font-medium text-white/60 mt-1">
+              <p className="text-xl font-bold tracking-wide">{invoiceNo}</p>
+              <p className="text-xs font-medium text-indigo-200/80 mt-0.5">
                 Ref: {receipt.referenceCode}
               </p>
             </div>
             <div className="space-y-1">
               <span
-                className={`inline-block px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${
+                className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                   receipt.remainingAmount === 0 && receipt.totalCost > 0
                     ? 'bg-emerald-500 text-white'
-                    : 'bg-amber-400 text-black'
+                    : 'bg-cyan-400 text-[#0f172a]'
                 }`}
               >
                 {paymentStatus}
               </span>
-              <p className="text-[11px] text-white/60">
+              <p className="text-xs text-indigo-100/80">
                 Issued:{' '}
                 {receipt.submittedAt
                   ? new Date(receipt.submittedAt).toLocaleDateString('en-IN', {
@@ -223,22 +223,21 @@ const InvoiceView = ({ receipt, onReset }) => {
         </div>
 
         {/* Invoice Body */}
-        <div className="p-6 md:p-8 space-y-7">
-          {/* Project & Developer Info */}
+        <div className="p-6 md:p-8 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-slate-100">
             <div className="space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                Project Title & Scope
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Project Title &amp; Scope
               </p>
-              <h3 className="text-lg font-black text-slate-900">{receipt.projectTitle}</h3>
-              <p className="text-xs font-semibold text-slate-600">
-                Domain: <span className="text-slate-900">{receipt.category}</span>
-                {receipt.techStack ? `  •  Tech: ${receipt.techStack}` : ''}
+              <h3 className="text-lg font-bold text-slate-900">{receipt.projectTitle}</h3>
+              <p className="text-xs font-medium text-slate-600">
+                Domain: <span className="text-slate-900 font-semibold">{receipt.category}</span>
+                {receipt.techStack ? ` • Tech: ${receipt.techStack}` : ''}
               </p>
               {receipt.deadline && (
-                <p className="text-xs font-semibold text-slate-600">
+                <p className="text-xs font-medium text-slate-600">
                   Target Deadline:{' '}
-                  <span className="text-slate-900">
+                  <span className="text-slate-900 font-semibold">
                     {new Date(receipt.deadline).toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'short',
@@ -250,9 +249,9 @@ const InvoiceView = ({ receipt, onReset }) => {
               {(receipt.academicDetails?.collegeName ||
                 receipt.academicDetails?.branch ||
                 receipt.academicDetails?.academicYear) && (
-                <p className="text-xs font-semibold text-slate-600">
+                <p className="text-xs font-medium text-slate-600">
                   College:{' '}
-                  <span className="text-slate-900">
+                  <span className="text-slate-900 font-semibold">
                     {[
                       receipt.academicDetails?.collegeName,
                       receipt.academicDetails?.branch,
@@ -266,21 +265,21 @@ const InvoiceView = ({ receipt, onReset }) => {
             </div>
 
             <div className="space-y-2.5">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Assigned Developer(s)
               </p>
               <div className="flex flex-wrap gap-2">
                 {(receipt.selectedDevelopers || []).map((dev, i) => (
                   <span
                     key={dev.name}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold ${
                       i === 0
-                        ? 'bg-[#121212] text-white'
+                        ? 'bg-[#162467] text-white'
                         : 'bg-slate-100 text-slate-800 border border-slate-200'
                     }`}
                   >
                     <UserCheck size={12} />
-                    {dev.name}
+                    {toTitleCaseName(dev.name)}
                     {i === 0 && ' (Lead)'}
                   </span>
                 ))}
@@ -288,36 +287,31 @@ const InvoiceView = ({ receipt, onReset }) => {
             </div>
           </div>
 
-          {/* Billed To: Student Group Table */}
           <div className="space-y-3">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Billed To — Student Group ({receipt.studentGroup?.length || 0})
             </p>
-            <div className="overflow-x-auto rounded-2xl border border-slate-100">
+            <div className="overflow-x-auto rounded-xl border border-slate-200/80">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50">
                   <tr>
-                    <th className="py-3 px-4 text-[9px] font-black uppercase tracking-widest text-slate-400">
-                      #
-                    </th>
-                    <th className="py-3 px-4 text-[9px] font-black uppercase tracking-widest text-slate-400">
+                    <th className="py-2.5 px-4 text-[11px] font-semibold text-slate-500">#</th>
+                    <th className="py-2.5 px-4 text-[11px] font-semibold text-slate-500">
                       Student Name
                     </th>
-                    <th className="py-3 px-4 text-[9px] font-black uppercase tracking-widest text-slate-400">
-                      Email
-                    </th>
-                    <th className="py-3 px-4 text-[9px] font-black uppercase tracking-widest text-slate-400">
+                    <th className="py-2.5 px-4 text-[11px] font-semibold text-slate-500">Email</th>
+                    <th className="py-2.5 px-4 text-[11px] font-semibold text-slate-500">
                       Phone No
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
+                <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
                   {(receipt.studentGroup || []).map((s, idx) => (
                     <tr key={idx}>
-                      <td className="py-3 px-4 font-black text-slate-400">{idx + 1}</td>
-                      <td className="py-3 px-4 font-black text-slate-900">{s.name}</td>
-                      <td className="py-3 px-4">{s.email}</td>
-                      <td className="py-3 px-4">{s.phone}</td>
+                      <td className="py-2.5 px-4 font-bold text-slate-400">{idx + 1}</td>
+                      <td className="py-2.5 px-4 font-bold text-slate-900">{s.name}</td>
+                      <td className="py-2.5 px-4">{s.email}</td>
+                      <td className="py-2.5 px-4">{s.phone}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -326,15 +320,15 @@ const InvoiceView = ({ receipt, onReset }) => {
           </div>
 
           {/* Payment Summary Table */}
-          <div className="rounded-3xl border border-slate-200 overflow-hidden">
-            <div className="p-5 space-y-3 bg-slate-50/50">
-              <div className="flex justify-between items-center text-xs font-bold text-slate-600">
+          <div className="rounded-xl border border-slate-200 overflow-hidden">
+            <div className="p-5 space-y-2.5 bg-[#f8fafc]">
+              <div className="flex justify-between items-center text-xs font-medium text-slate-600">
                 <span>Total Project Cost</span>
-                <span className="text-sm font-black text-slate-900">
+                <span className="text-sm font-bold text-slate-900">
                   {formatINR(receipt.totalCost)}
                 </span>
               </div>
-              <div className="flex justify-between items-center text-xs font-bold text-slate-600">
+              <div className="flex justify-between items-center text-xs font-medium text-slate-600">
                 <span>
                   Advance Paid ({receipt.paymentDetails?.mode || 'Pending'}
                   {receipt.paymentDetails?.transactionId
@@ -342,31 +336,30 @@ const InvoiceView = ({ receipt, onReset }) => {
                     : ''}
                   )
                 </span>
-                <span className="text-sm font-black text-emerald-600">
+                <span className="text-sm font-bold text-[#0f766e]">
                   - {formatINR(receipt.advancePaid)}
                 </span>
               </div>
             </div>
-            <div className="bg-[#121212] text-white px-5 py-4 flex justify-between items-center">
-              <span className="text-xs font-black uppercase tracking-widest">
+            <div className="bg-gradient-to-r from-[#162467] to-[#1e317a] text-white px-5 py-3.5 flex justify-between items-center">
+              <span className="text-xs font-semibold uppercase tracking-wider">
                 Remaining Balance Due
               </span>
-              <span className="text-xl font-black">{formatINR(receipt.remainingAmount)}</span>
+              <span className="text-xl font-bold">{formatINR(receipt.remainingAmount)}</span>
             </div>
           </div>
 
-          {/* Abstract & Expected Outcome */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+            <div className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Project Description / Abstract
               </p>
               <p className="text-xs font-medium text-slate-700 leading-relaxed whitespace-pre-line">
                 {receipt.description}
               </p>
             </div>
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-              <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+            <div className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Expected Outcome
               </p>
               <p className="text-xs font-medium text-slate-700 leading-relaxed whitespace-pre-line">
@@ -375,12 +368,11 @@ const InvoiceView = ({ receipt, onReset }) => {
             </div>
           </div>
 
-          {/* Authorized Footer */}
-          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-[11px] font-semibold text-slate-500">
+          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs font-medium text-slate-500">
             <span>
-              Synced with TaskMatrix Studio • {COMPANY_INFO.name} ({COMPANY_INFO.location})
+              Synced with TaskMatrix Studio &bull; {COMPANY_INFO.name} ({COMPANY_INFO.location})
             </span>
-            <span className="font-bold text-slate-700">
+            <span className="font-semibold text-slate-700">
               Authorized by {COMPANY_INFO.leaderName} ({COMPANY_INFO.leaderRole})
             </span>
           </div>

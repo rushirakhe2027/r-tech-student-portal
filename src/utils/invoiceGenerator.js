@@ -84,14 +84,14 @@ export const createInvoicePdfDocument = (receipt) => {
     }
   };
 
-  // Header Banner
-  doc.setFillColor(18, 18, 18);
+  // Header Banner (Deep Navy Brand Color)
+  doc.setFillColor(22, 36, 103);
   doc.rect(0, 0, pageWidth, 38, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
-  doc.text(COMPANY_INFO.name, margin, 15);
+  doc.text(COMPANY_INFO.upperName || COMPANY_INFO.name, margin, 15);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -236,7 +236,7 @@ export const createInvoicePdfDocument = (receipt) => {
     align: 'right',
   });
 
-  doc.setFillColor(18, 18, 18);
+  doc.setFillColor(22, 36, 103);
   doc.rect(margin, y + 22, contentWidth, 12, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
