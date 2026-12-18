@@ -26,6 +26,8 @@ import {
   KeyRound,
   ArrowLeft,
   ShieldCheck,
+  Hash,
+  UserCheck,
 } from 'lucide-react';
 import {
   COMPANY_INFO,
@@ -68,7 +70,7 @@ const getInitials = (name = '') =>
     .join('')
     .toUpperCase();
 
-const emptyMember = () => ({ name: '', email: '', phone: '' });
+const emptyMember = () => ({ name: '', email: '', phone: '', prn: '', rollNo: '' });
 
 function App() {
   const [meta, setMeta] = useState({
@@ -97,6 +99,8 @@ function App() {
   const [collegeName, setCollegeName] = useState('');
   const [branch, setBranch] = useState('Computer Science (CSE)');
   const [academicYear, setAcademicYear] = useState('Final Year (BE / B.Tech)');
+  const [hodName, setHodName] = useState('');
+  const [guideName, setGuideName] = useState('');
 
   const [groupMembers, setGroupMembers] = useState([emptyMember()]);
 
@@ -253,6 +257,8 @@ function App() {
       name: m.name.trim(),
       email: m.email.trim(),
       phone: m.phone.trim(),
+      prn: m.prn.trim(),
+      rollNo: m.rollNo.trim(),
     })),
     totalCost: numericTotal,
     advancePaid: numericAdvance,
@@ -263,6 +269,8 @@ function App() {
     collegeName: collegeName.trim(),
     branch,
     academicYear,
+    hodName: hodName.trim(),
+    guideName: guideName.trim(),
     category,
     techStack: techStack.trim(),
     deadline: deadline || undefined,
@@ -427,6 +435,8 @@ function App() {
     setCollegeName('');
     setBranch('Computer Science (CSE)');
     setAcademicYear('Final Year (BE / B.Tech)');
+    setHodName('');
+    setGuideName('');
     setGroupMembers([emptyMember()]);
     setTotalCost('');
     setAdvancePaid('');
@@ -975,6 +985,58 @@ function App() {
                       </select>
                     </div>
                   </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="hod-name"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        HOD Name *
+                      </label>
+                      <div className="relative">
+                        <UserCheck
+                          size={14}
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+                        <input
+                          id="hod-name"
+                          name="hodName"
+                          type="text"
+                          required
+                          placeholder="e.g. Prof. / Dr. A. B. Patil"
+                          value={hodName}
+                          onChange={(e) => setHodName(e.target.value)}
+                          className={`${inputBaseClass} pl-10 pr-3.5`}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="guide-name"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        Project Guide Name *
+                      </label>
+                      <div className="relative">
+                        <UserCheck
+                          size={14}
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+                        <input
+                          id="guide-name"
+                          name="guideName"
+                          type="text"
+                          required
+                          placeholder="e.g. Prof. S. K. Deshmukh"
+                          value={guideName}
+                          onChange={(e) => setGuideName(e.target.value)}
+                          className={`${inputBaseClass} pl-10 pr-3.5`}
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </section>
 
@@ -1107,6 +1169,58 @@ function App() {
                               placeholder="+91 98765 43210"
                               value={member.phone}
                               onChange={(e) => handleMemberChange(index, 'phone', e.target.value)}
+                              className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none placeholder:text-slate-400"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`student-prn-${index}`}
+                            className="block text-[11px] font-semibold text-slate-600"
+                          >
+                            PRN No *
+                          </label>
+                          <div className="relative">
+                            <Hash
+                              size={13}
+                              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+                            <input
+                              id={`student-prn-${index}`}
+                              name={`studentPrn_${index}`}
+                              type="text"
+                              required
+                              placeholder="e.g. 2023012345678"
+                              value={member.prn}
+                              onChange={(e) => handleMemberChange(index, 'prn', e.target.value)}
+                              className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none placeholder:text-slate-400"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`student-roll-${index}`}
+                            className="block text-[11px] font-semibold text-slate-600"
+                          >
+                            Roll No *
+                          </label>
+                          <div className="relative">
+                            <Hash
+                              size={13}
+                              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+                            <input
+                              id={`student-roll-${index}`}
+                              name={`studentRollNo_${index}`}
+                              type="text"
+                              required
+                              placeholder="e.g. 42 / A-18"
+                              value={member.rollNo}
+                              onChange={(e) => handleMemberChange(index, 'rollNo', e.target.value)}
                               className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none placeholder:text-slate-400"
                             />
                           </div>
@@ -1291,6 +1405,16 @@ function App() {
                   <p className="text-xs font-medium text-slate-500 mt-0.5">
                     Describe your idea and expected final deliverables
                   </p>
+                </div>
+
+                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium leading-relaxed">
+                  <AlertCircle size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="font-bold">Important Note:</strong> Please make sure your
+                    Abstract and Expected Outcome are accurate and match exactly what was discussed
+                    with the R Tech Solutions team — this description appears on your official
+                    invoice and defines the scope we will build.
+                  </span>
                 </div>
 
                 <div className="space-y-1.5">

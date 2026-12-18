@@ -457,6 +457,21 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
                 </div>
               </div>
 
+              {(project?.academicDetails?.hodName || project?.academicDetails?.guideName) && (
+                <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2 text-xs text-slate-700">
+                  {project.academicDetails.hodName && (
+                    <span className="px-3 py-1 rounded-xl bg-[#f8fafc] border border-slate-200 font-medium">
+                      HOD: <strong className="text-slate-900">{project.academicDetails.hodName}</strong>
+                    </span>
+                  )}
+                  {project.academicDetails.guideName && (
+                    <span className="px-3 py-1 rounded-xl bg-[#f8fafc] border border-slate-200 font-medium">
+                      Guide: <strong className="text-slate-900">{project.academicDetails.guideName}</strong>
+                    </span>
+                  )}
+                </div>
+              )}
+
               <div className="pt-2 border-t border-slate-100 space-y-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Users size={12} />
@@ -469,6 +484,11 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
                       className="px-3 py-1.5 rounded-xl bg-[#f8fafc] border border-slate-200 text-xs font-medium text-slate-700"
                     >
                       {member.name}
+                      {(member.prn || member.rollNo) && (
+                        <span className="text-slate-400 ml-1">
+                          ({[member.prn ? `PRN ${member.prn}` : '', member.rollNo ? `Roll ${member.rollNo}` : ''].filter(Boolean).join(' • ')})
+                        </span>
+                      )}
                     </span>
                   ))}
                 </div>

@@ -10,13 +10,18 @@ export const buildWhatsAppMessage = (receipt) => {
     .join(', ');
 
   const groupLines = (receipt.studentGroup || [])
-    .map((s, idx) => `${idx + 1}. ${s.name} | ${s.email} | ${s.phone}`)
+    .map(
+      (s, idx) =>
+        `${idx + 1}. ${s.name} | PRN: ${s.prn || '-'} | Roll: ${s.rollNo || '-'} | ${s.email} | ${s.phone}`
+    )
     .join('\n');
 
   const academicParts = [
     receipt.academicDetails?.collegeName,
     receipt.academicDetails?.branch,
     receipt.academicDetails?.academicYear,
+    receipt.academicDetails?.hodName ? `HOD: ${receipt.academicDetails.hodName}` : '',
+    receipt.academicDetails?.guideName ? `Guide: ${receipt.academicDetails.guideName}` : '',
   ].filter(Boolean);
 
   const paymentStatus =
@@ -156,6 +161,8 @@ export const createInvoicePdfDocument = (receipt) => {
     receipt.academicDetails?.collegeName,
     receipt.academicDetails?.branch,
     receipt.academicDetails?.academicYear,
+    receipt.academicDetails?.hodName ? `HOD: ${receipt.academicDetails.hodName}` : '',
+    receipt.academicDetails?.guideName ? `Guide: ${receipt.academicDetails.guideName}` : '',
   ].filter(Boolean);
   if (academicParts.length > 0) {
     doc.setFont('helvetica', 'bold');
@@ -166,8 +173,12 @@ export const createInvoicePdfDocument = (receipt) => {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.5);
     doc.setTextColor(15, 23, 42);
-    doc.text(academicParts.join('  •  '), margin, y);
-    y += 9;
+    const acadLines = doc.splitTextToSize(academicParts.join('  •  '), contentWidth);
+    acadLines.forEach((line) => {
+      doc.text(line, margin, y);
+      y += 4.5;
+    });
+    y += 5;
   }
 
   // Billed To: Student Group
@@ -184,20 +195,26 @@ export const createInvoicePdfDocument = (receipt) => {
   doc.setTextColor(51, 65, 85);
   doc.setFontSize(8);
   doc.text('#', margin + 3, y + 5.5);
-  doc.text('STUDENT NAME', margin + 12, y + 5.5);
-  doc.text('EMAIL', margin + 72, y + 5.5);
-  doc.text('PHONE NO', margin + 140, y + 5.5);
+  doc.text('STUDENT NAME', margin + 10, y + 5.5);
+  doc.text('PRN / ROLL', margin + 58, y + 5.5);
+  doc.text('EMAIL', margin + 98, y + 5.5);
+  doc.text('PHONE NO', margin + 148, y + 5.5);
   y += 10;
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   (receipt.studentGroup || []).forEach((student, idx) => {
     ensureSpace(10);
     doc.setTextColor(15, 23, 42);
     doc.text(String(idx + 1), margin + 3, y + 3);
-    doc.text(doc.splitTextToSize(student.name || '', 55)[0] || '', margin + 12, y + 3);
-    doc.text(doc.splitTextToSize(student.email || '', 64)[0] || '', margin + 72, y + 3);
-    doc.text(student.phone || '', margin + 140, y + 3);
+    doc.text(doc.splitTextToSize(student.name || '', 45)[0] || '', margin + 10, y + 3);
+    doc.text(
+      doc.splitTextToSize(`${student.prn || '-'} / ${student.rollNo || '-'}`, 37)[0] || '',
+      margin + 58,
+      y + 3
+    );
+    doc.text(doc.splitTextToSize(student.email || '', 47)[0] || '', margin + 98, y + 3);
+    doc.text(student.phone || '', margin + 148, y + 3);
     doc.setDrawColor(241, 245, 249);
     doc.line(margin, y + 5.5, pageWidth - margin, y + 5.5);
     y += 8;

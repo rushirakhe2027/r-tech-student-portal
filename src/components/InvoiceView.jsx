@@ -263,19 +263,50 @@ const InvoiceView = ({ receipt, onReset, hideReset = false, onOpenPortalLogin })
               )}
               {(receipt.academicDetails?.collegeName ||
                 receipt.academicDetails?.branch ||
-                receipt.academicDetails?.academicYear) && (
-                <p className="text-xs font-medium text-slate-600">
-                  College:{' '}
-                  <span className="text-slate-900 font-semibold">
-                    {[
-                      receipt.academicDetails?.collegeName,
-                      receipt.academicDetails?.branch,
-                      receipt.academicDetails?.academicYear,
-                    ]
-                      .filter(Boolean)
-                      .join(' • ')}
-                  </span>
-                </p>
+                receipt.academicDetails?.academicYear ||
+                receipt.academicDetails?.hodName ||
+                receipt.academicDetails?.guideName) && (
+                <div className="space-y-1 text-xs font-medium text-slate-600">
+                  {(receipt.academicDetails?.collegeName ||
+                    receipt.academicDetails?.branch ||
+                    receipt.academicDetails?.academicYear) && (
+                    <p>
+                      College:{' '}
+                      <span className="text-slate-900 font-semibold">
+                        {[
+                          receipt.academicDetails?.collegeName,
+                          receipt.academicDetails?.branch,
+                          receipt.academicDetails?.academicYear,
+                        ]
+                          .filter(Boolean)
+                          .join(' • ')}
+                      </span>
+                    </p>
+                  )}
+                  {(receipt.academicDetails?.hodName || receipt.academicDetails?.guideName) && (
+                    <p>
+                      {receipt.academicDetails?.hodName && (
+                        <>
+                          HOD:{' '}
+                          <span className="text-slate-900 font-semibold">
+                            {receipt.academicDetails.hodName}
+                          </span>
+                        </>
+                      )}
+                      {receipt.academicDetails?.hodName && receipt.academicDetails?.guideName
+                        ? ' • '
+                        : ''}
+                      {receipt.academicDetails?.guideName && (
+                        <>
+                          Project Guide:{' '}
+                          <span className="text-slate-900 font-semibold">
+                            {receipt.academicDetails.guideName}
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
 
@@ -314,6 +345,9 @@ const InvoiceView = ({ receipt, onReset, hideReset = false, onOpenPortalLogin })
                     <th className="py-2.5 px-4 text-[11px] font-semibold text-slate-500">
                       Student Name
                     </th>
+                    <th className="py-2.5 px-4 text-[11px] font-semibold text-slate-500">
+                      PRN / Roll No
+                    </th>
                     <th className="py-2.5 px-4 text-[11px] font-semibold text-slate-500">Email</th>
                     <th className="py-2.5 px-4 text-[11px] font-semibold text-slate-500">
                       Phone No
@@ -325,6 +359,9 @@ const InvoiceView = ({ receipt, onReset, hideReset = false, onOpenPortalLogin })
                     <tr key={idx}>
                       <td className="py-2.5 px-4 font-bold text-slate-400">{idx + 1}</td>
                       <td className="py-2.5 px-4 font-bold text-slate-900">{s.name}</td>
+                      <td className="py-2.5 px-4 text-slate-600">
+                        {s.prn || '-'} / {s.rollNo || '-'}
+                      </td>
                       <td className="py-2.5 px-4">{s.email}</td>
                       <td className="py-2.5 px-4">{s.phone}</td>
                     </tr>
