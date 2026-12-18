@@ -13,6 +13,7 @@ import {
   Send,
   ShieldCheck,
   Mail,
+  LogIn,
 } from 'lucide-react';
 import { COMPANY_INFO, toTitleCaseName, formatINR } from '../constants/company';
 import {
@@ -23,7 +24,7 @@ import {
   openWhatsAppDirectToCeo,
 } from '../utils/invoiceGenerator';
 
-const InvoiceView = ({ receipt, onReset }) => {
+const InvoiceView = ({ receipt, onReset, hideReset = false, onOpenPortalLogin }) => {
   const [copied, setCopied] = useState(false);
   const [shareHint, setShareHint] = useState('');
 
@@ -73,14 +74,28 @@ const InvoiceView = ({ receipt, onReset }) => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onReset}
-            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 flex items-center gap-2 transition-colors"
-          >
-            <RefreshCw size={13} />
-            New Form
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenPortalLogin && (
+              <button
+                type="button"
+                onClick={onOpenPortalLogin}
+                className="px-4 py-2 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              >
+                <LogIn size={13} />
+                Open Student Workspace
+              </button>
+            )}
+            {!hideReset && onReset && (
+              <button
+                type="button"
+                onClick={onReset}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 flex items-center gap-2 transition-colors"
+              >
+                <RefreshCw size={13} />
+                New Form
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">

@@ -20,6 +20,12 @@ import {
   CheckCircle2,
   Building2,
   Check,
+  LogIn,
+  ClipboardEdit,
+  LayoutDashboard,
+  KeyRound,
+  ArrowLeft,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   COMPANY_INFO,
@@ -33,6 +39,15 @@ import {
   formatINR,
 } from './constants/company';
 import InvoiceView from './components/InvoiceView';
+import StudentLoginCard from './components/StudentLoginCard';
+import StudentWorkspace from './components/StudentWorkspace';
+import {
+  getStoredStudentToken,
+  setStoredStudentToken,
+  fetchStudentProject,
+  requestRegistrationOtp,
+  submitStudentRegistration,
+} from './utils/studentPortalApi';
 
 const RECEIPT_STORAGE_KEY = 'rtech_student_invoice_receipt';
 
@@ -93,6 +108,21 @@ function App() {
   const [description, setDescription] = useState('');
   const [expectedOutcome, setExpectedOutcome] = useState('');
 
+  const [portalMode, setPortalMode] = useState(() =>
+    getStoredStudentToken() ? 'workspace' : 'register'
+  );
+  const [studentToken, setStudentToken] = useState(() => getStoredStudentToken());
+  const [studentUser, setStudentUser] = useState(null);
+  const [studentProject, setStudentProject] = useState(null);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
+  const [loginPrefill, setLoginPrefill] = useState({ email: '', phone: '' });
+  const [duplicateConflict, setDuplicateConflict] = useState(false);
+
+  const [regOtpStep, setRegOtpStep] = useState(false);
+  const [regOtp, setRegOtp] = useState('');
+  const [regOtpMeta, setRegOtpMeta] = useState(null);
+  const [regOtpCooldown, setRegOtpCooldown] = useState(0);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState(() => {
@@ -103,6 +133,41 @@ function App() {
       return null;
     }
   });
+
+  useEffect(() => {
+    if (!studentToken) return;
+    let active = true;
+    setLoadingWorkspace(true);
+    fetchStudentProject(studentToken)
+      .then((res) => {
+        if (!active) return;
+        setStudentUser(res.data?.student || null);
+        setStudentProject(res.data?.project || null);
+        setPortalMode('workspace');
+      })
+      .catch(() => {
+        if (!active) return;
+        setStoredStudentToken('');
+        setStudentToken('');
+        setStudentUser(null);
+        setStudentProject(null);
+        setPortalMode('login');
+      })
+      .finally(() => {
+        if (active) setLoadingWorkspace(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [studentToken]);
+
+  useEffect(() => {
+    if (regOtpCooldown <= 0) return undefined;
+    const timer = setInterval(() => {
+      setRegOtpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [regOtpCooldown]);
 
   useEffect(() => {
     let active = true;
@@ -181,9 +246,32 @@ function App() {
     setGroupMembers((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const buildRegistrationPayload = () => ({
+    projectTitle: projectTitle.trim(),
+    selectedDevelopers,
+    groupMembers: groupMembers.map((m) => ({
+      name: m.name.trim(),
+      email: m.email.trim(),
+      phone: m.phone.trim(),
+    })),
+    totalCost: numericTotal,
+    advancePaid: numericAdvance,
+    paymentMode,
+    transactionId: transactionId.trim(),
+    description: description.trim(),
+    expectedOutcome: expectedOutcome.trim(),
+    collegeName: collegeName.trim(),
+    branch,
+    academicYear,
+    category,
+    techStack: techStack.trim(),
+    deadline: deadline || undefined,
+  });
+
+  const handleRequestRegistrationOtp = async (e) => {
+    if (e) e.preventDefault();
     setError('');
+    setDuplicateConflict(false);
 
     if (selectedDevelopers.length === 0) {
       setError('Please select at least one developer.');
@@ -213,31 +301,59 @@ function App() {
 
     setSubmitting(true);
     try {
-      const payload = {
-        projectTitle: projectTitle.trim(),
-        selectedDevelopers,
-        groupMembers: groupMembers.map((m) => ({
-          name: m.name.trim(),
-          email: m.email.trim(),
-          phone: m.phone.trim(),
-        })),
-        totalCost: numericTotal,
-        advancePaid: numericAdvance,
-        paymentMode,
-        transactionId: transactionId.trim(),
-        description: description.trim(),
-        expectedOutcome: expectedOutcome.trim(),
-        collegeName: collegeName.trim(),
-        branch,
-        academicYear,
-        category,
-        techStack: techStack.trim(),
-        deadline: deadline || undefined,
-      };
+      const payload = buildRegistrationPayload();
+      const res = await requestRegistrationOtp(payload);
+      setRegOtpMeta(res.data || { email: groupMembers[0]?.email?.trim(), projectTitle: projectTitle.trim() });
+      setRegOtpStep(true);
+      setRegOtpCooldown(res.data?.cooldownSeconds || 45);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      if (err.response?.data?.code === 'ONE_PROJECT_PER_PERSON') {
+        setDuplicateConflict(true);
+      }
+      if (err.response?.data?.retryAfterSeconds) {
+        setRegOtpCooldown(err.response.data.retryAfterSeconds);
+        setRegOtpStep(true);
+      }
+      setError(
+        err.response?.data?.message ||
+          'Unable to send verification OTP right now. Please verify your inputs and try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-      const res = await axios.post(`${API_BASE_URL}/intake/submit`, payload);
-      const createdReceipt = res.data?.data?.receipt;
+  const handleVerifyRegistrationAndSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setDuplicateConflict(false);
+
+    const cleanOtp = regOtp.replace(/\D/g, '').slice(0, 6);
+    if (cleanOtp.length !== 6) {
+      setError('Please enter the 6-digit verification OTP sent to your email.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await submitStudentRegistration({
+        ...buildRegistrationPayload(),
+        otp: cleanOtp,
+      });
+      const createdReceipt = res.data?.receipt;
       setReceipt(createdReceipt);
+      setRegOtpStep(false);
+      setRegOtp('');
+      setRegOtpMeta(null);
+
+      if (res.token && res.data?.project) {
+        setStoredStudentToken(res.token);
+        setStudentToken(res.token);
+        setStudentUser(res.data?.student || null);
+        setStudentProject(res.data?.project || null);
+      }
+
       try {
         sessionStorage.setItem(RECEIPT_STORAGE_KEY, JSON.stringify(createdReceipt));
       } catch {
@@ -245,13 +361,59 @@ function App() {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
+      if (err.response?.data?.code === 'ONE_PROJECT_PER_PERSON') {
+        setDuplicateConflict(true);
+      }
       setError(
         err.response?.data?.message ||
-          'Unable to submit project details right now. Please verify your inputs and try again.'
+          'OTP verification or project registration failed. Please double-check your code and try again.'
       );
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleOpenStudentLogin = (prefillEmail = '', prefillPhone = '') => {
+    setLoginPrefill({
+      email: prefillEmail || groupMembers[0]?.email || '',
+      phone: prefillPhone || groupMembers[0]?.phone || '',
+    });
+    setPortalMode(studentProject ? 'workspace' : 'login');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLoginSuccess = ({ token, student, project }) => {
+    setStoredStudentToken(token);
+    setStudentToken(token);
+    setStudentUser(student || null);
+    setStudentProject(project || null);
+    setPortalMode('workspace');
+  };
+
+  const handleRefreshWorkspace = async () => {
+    if (!studentToken) return;
+    setLoadingWorkspace(true);
+    try {
+      const res = await fetchStudentProject(studentToken);
+      setStudentUser(res.data?.student || null);
+      setStudentProject(res.data?.project || null);
+    } catch {
+      setStoredStudentToken('');
+      setStudentToken('');
+      setStudentUser(null);
+      setStudentProject(null);
+      setPortalMode('login');
+    } finally {
+      setLoadingWorkspace(false);
+    }
+  };
+
+  const handleLogoutWorkspace = () => {
+    setStoredStudentToken('');
+    setStudentToken('');
+    setStudentUser(null);
+    setStudentProject(null);
+    setPortalMode('login');
   };
 
   const handleReset = () => {
@@ -273,6 +435,10 @@ function App() {
     setDescription('');
     setExpectedOutcome('');
     setError('');
+    setDuplicateConflict(false);
+    setRegOtpStep(false);
+    setRegOtp('');
+    setRegOtpMeta(null);
     try {
       sessionStorage.removeItem(RECEIPT_STORAGE_KEY);
     } catch {
@@ -315,17 +481,206 @@ function App() {
             </div>
           </div>
 
-          <a
-            href={`tel:${COMPANY_INFO.phone}`}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-[#162467] text-xs font-semibold hover:bg-slate-100 transition-colors shrink-0"
-          >
-            <Phone size={13} className="text-[#162467]" />
-            +91 {COMPANY_INFO.phone}
-          </a>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setPortalMode('register')}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                  portalMode === 'register'
+                    ? 'bg-[#162467] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <ClipboardEdit size={13} />
+                Register Project
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setPortalMode(studentToken && studentProject ? 'workspace' : 'login')
+                }
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                  portalMode === 'login' || portalMode === 'workspace'
+                    ? 'bg-[#0f766e] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {studentToken && studentProject ? (
+                  <>
+                    <LayoutDashboard size={13} />
+                    My Workspace
+                  </>
+                ) : (
+                  <>
+                    <LogIn size={13} />
+                    Student Login
+                  </>
+                )}
+              </button>
+            </div>
+
+            <a
+              href={`tel:${COMPANY_INFO.phone}`}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-50 border border-slate-200 text-[#162467] text-xs font-semibold hover:bg-slate-100 transition-colors shrink-0"
+            >
+              <Phone size={13} className="text-[#162467]" />
+              +91 {COMPANY_INFO.phone}
+            </a>
+          </div>
         </header>
 
-        {receipt ? (
-          <InvoiceView receipt={receipt} onReset={handleReset} />
+        {portalMode === 'workspace' ? (
+          loadingWorkspace && !studentProject ? (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center space-y-3">
+              <div className="w-7 h-7 border-2 border-[#162467]/20 border-t-[#162467] rounded-full animate-spin mx-auto" />
+              <p className="text-xs font-semibold text-slate-500">
+                Loading your live R Tech project workspace...
+              </p>
+            </div>
+          ) : studentProject ? (
+            <StudentWorkspace
+              token={studentToken}
+              student={studentUser}
+              project={studentProject}
+              onProjectUpdate={setStudentProject}
+              onRefresh={handleRefreshWorkspace}
+              refreshing={loadingWorkspace}
+              onLogout={handleLogoutWorkspace}
+            />
+          ) : (
+            <StudentLoginCard
+              initialEmail={loginPrefill.email}
+              initialPhone={loginPrefill.phone}
+              onLoginSuccess={handleLoginSuccess}
+              onSwitchToRegister={() => setPortalMode('register')}
+            />
+          )
+        ) : portalMode === 'login' ? (
+          <StudentLoginCard
+            initialEmail={loginPrefill.email}
+            initialPhone={loginPrefill.phone}
+            onLoginSuccess={handleLoginSuccess}
+            onSwitchToRegister={() => setPortalMode('register')}
+          />
+        ) : receipt ? (
+          <InvoiceView
+            receipt={receipt}
+            onReset={handleReset}
+            onOpenPortalLogin={() =>
+              handleOpenStudentLogin(
+                receipt.studentGroup?.[0]?.email || '',
+                receipt.studentGroup?.[0]?.phone || ''
+              )
+            }
+          />
+        ) : regOtpStep ? (
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+            <div className="bg-gradient-to-r from-[#162467] to-[#1e317a] text-white p-6 md:p-7 space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-[10px] font-bold uppercase tracking-wider text-cyan-200">
+                <ShieldCheck size={12} />
+                Step 2 of 2 &bull; Email Verification
+              </div>
+              <h2 className="text-xl font-bold tracking-tight">
+                Verify Email OTP to Register Project
+              </h2>
+              <p className="text-xs text-indigo-100/85">
+                We sent a 6-digit verification code to{' '}
+                <strong className="text-white">
+                  {regOtpMeta?.email || groupMembers[0]?.email}
+                </strong>{' '}
+                for <strong>{regOtpMeta?.projectTitle || projectTitle}</strong>.
+              </p>
+            </div>
+
+            <form onSubmit={handleVerifyRegistrationAndSubmit} className="p-6 md:p-8 space-y-5">
+              <div className="space-y-1.5">
+                <label htmlFor="reg-otp-input" className="block text-xs font-semibold text-slate-700">
+                  Enter 6-Digit Email OTP *
+                </label>
+                <div className="relative max-w-xs">
+                  <KeyRound
+                    size={15}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    id="reg-otp-input"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    autoFocus
+                    required
+                    placeholder="123456"
+                    value={regOtp}
+                    onChange={(e) => setRegOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#f8fafc] border border-slate-200 text-base font-bold tracking-[0.35em] text-slate-900 focus:bg-white focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none"
+                  />
+                </div>
+              </div>
+
+              {error && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                  {duplicateConflict && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenStudentLogin()}
+                      className="px-3.5 py-2 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 hover:bg-[#111c52]"
+                    >
+                      Go to Student Login &rarr;
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegOtpStep(false);
+                      setRegOtp('');
+                      setError('');
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                  >
+                    <ArrowLeft size={14} />
+                    Edit Form Details
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={regOtpCooldown > 0 || submitting}
+                    onClick={() => handleRequestRegistrationOtp()}
+                    className="text-xs font-semibold text-[#0f766e] hover:underline disabled:text-slate-400 disabled:no-underline"
+                  >
+                    {regOtpCooldown > 0 ? `Resend OTP in ${regOtpCooldown}s` : 'Resend OTP'}
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-6 py-3 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] text-white font-semibold text-xs shadow-sm flex items-center gap-2 disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Verifying &amp; Registering...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 size={15} />
+                      Verify OTP &amp; Generate Invoice
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
         ) : (
           <>
             {/* 5-Pill Section Navigation Bar */}
@@ -354,7 +709,7 @@ function App() {
               })}
             </nav>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleRequestRegistrationOtp} className="space-y-5">
               {/* 1. Select Developer(s) */}
               <section
                 ref={sectionRefs.developers}
@@ -980,18 +1335,30 @@ function App() {
               </section>
 
               {error && (
-                <div className="flex items-center gap-2.5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-                  <AlertCircle size={16} className="shrink-0" />
-                  <span>{error}</span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                  {duplicateConflict && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenStudentLogin()}
+                      className="px-3.5 py-2 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 hover:bg-[#111c52]"
+                    >
+                      Go to Student Login &rarr;
+                    </button>
+                  )}
                 </div>
               )}
 
               {/* Bottom Submit Card */}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p className="text-xs text-slate-600">
-                  After submitting, you will immediately receive your{' '}
-                  <strong className="font-bold text-slate-900">{COMPANY_INFO.name}</strong> invoice
-                  to send in our WhatsApp group.
+                  We&apos;ll email a quick 6-digit OTP to verify{' '}
+                  <strong className="font-bold text-slate-900">Student #1</strong> before generating
+                  your <strong className="font-bold text-slate-900">{COMPANY_INFO.name}</strong>{' '}
+                  invoice.
                 </p>
 
                 <button
@@ -1002,12 +1369,12 @@ function App() {
                   {submitting ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Generating Invoice...
+                      Sending Verification OTP...
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 size={15} />
-                      Submit &amp; Generate Invoice
+                      <ShieldCheck size={15} />
+                      Verify Email OTP &amp; Register
                     </>
                   )}
                 </button>

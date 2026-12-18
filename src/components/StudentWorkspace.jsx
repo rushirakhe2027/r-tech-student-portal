@@ -1,0 +1,931 @@
+import React, { useState, useMemo } from 'react';
+import {
+  Activity,
+  FileUp,
+  FolderGit2,
+  LogOut,
+  RefreshCw,
+  CheckCircle2,
+  Clock,
+  Send,
+  Paperclip,
+  Trash2,
+  AlertCircle,
+  Lock,
+  ExternalLink,
+  CalendarClock,
+  IndianRupee,
+  MessageSquare,
+  Users,
+  UserCheck,
+  Mail,
+  Sparkles,
+  FileText,
+  Video,
+  Globe,
+} from 'lucide-react';
+import { COMPANY_INFO, formatINR, toTitleCaseName } from '../constants/company';
+import { submitStudentInstruction } from '../utils/studentPortalApi';
+import InvoiceView from './InvoiceView';
+
+const MAX_FILES = 3;
+const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
+const ALLOWED_ACCEPT =
+  '.pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.csv,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip';
+
+const REQUEST_CATEGORIES = [
+  { id: 'instruction', label: 'Project Instruction', hint: 'Share requirements, abstract, or notes' },
+  { id: 'revision', label: 'Change / Revision', hint: 'Request UI/feature edits or bug fixes' },
+  { id: 'review_slot', label: 'Review / Viva Slot', hint: 'Request a demo or college review call' },
+  { id: 'payment_update', label: 'Payment Proof', hint: 'Share installment UTR & screenshot' },
+];
+
+const REQUEST_STATUS_STYLES = {
+  pending: { label: 'Pending Review', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  in_progress: { label: 'In Progress', cls: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
+  completed: { label: 'Completed', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  extra_scope: { label: 'Extra Scope', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
+};
+
+const formatFileSize = (bytes = 0) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh, refreshing, onLogout }) => {
+  const [activeTab, setActiveTab] = useState('progress'); // 'progress' | 'instructions' | 'deliverables'
+
+  const [category, setCategory] = useState('instruction');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [driveLink, setDriveLink] = useState('');
+  const [preferredSlot, setPreferredSlot] = useState('');
+  const [transactionRef, setTransactionRef] = useState('');
+  const [paidAmountClaimed, setPaidAmountClaimed] = useState('');
+  const [files, setFiles] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [formSuccess, setFormSuccess] = useState('');
+
+  const totalBytes = useMemo(
+    () => files.reduce((sum, f) => sum + (f.size || 0), 0),
+    [files]
+  );
+
+  const milestones = project?.progress?.milestones || [];
+  const completedMilestones = milestones.filter((m) => m.completed).length;
+  const milestonePercent =
+    milestones.length > 0 ? Math.round((completedMilestones / milestones.length) * 100) : 0;
+
+  const stages = project?.stages || [];
+  const currentStageIndex = Math.max(
+    0,
+    stages.findIndex((s) => s.id === project?.academicStage)
+  );
+
+  const deadlineDate = project?.deadline ? new Date(project.deadline) : null;
+  const daysLeft = deadlineDate
+    ? Math.ceil((deadlineDate - new Date()) / (1000 * 60 * 60 * 24))
+    : null;
+
+  const handleFilePick = (e) => {
+    setFormError('');
+    const picked = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (picked.length === 0) return;
+
+    const merged = [...files, ...picked];
+    if (merged.length > MAX_FILES) {
+      setFormError(`You can attach up to ${MAX_FILES} documents per submission.`);
+      return;
+    }
+
+    const bytes = merged.reduce((sum, f) => sum + (f.size || 0), 0);
+    if (bytes > MAX_TOTAL_BYTES) {
+      setFormError(
+        'Combined attachments exceed 4 MB. Please remove a large file or share a Google Drive link instead.'
+      );
+      return;
+    }
+
+    setFiles(merged);
+  };
+
+  const handleRemoveFile = (index) => {
+    setFiles((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleSubmitInstruction = async (e) => {
+    e.preventDefault();
+    setFormError('');
+    setFormSuccess('');
+
+    if (!subject.trim() || !message.trim()) {
+      setFormError('Please enter both a subject and detailed instructions.');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('category', category);
+    formData.append('subject', subject.trim());
+    formData.append('message', message.trim());
+    if (driveLink.trim()) formData.append('driveLink', driveLink.trim());
+    if (preferredSlot.trim()) formData.append('preferredSlot', preferredSlot.trim());
+    if (transactionRef.trim()) formData.append('transactionRef', transactionRef.trim());
+    if (paidAmountClaimed) formData.append('paidAmountClaimed', paidAmountClaimed);
+    files.forEach((file) => formData.append('documents', file));
+
+    setSubmitting(true);
+    try {
+      const res = await submitStudentInstruction(token, formData);
+      if (res.data?.project) {
+        onProjectUpdate(res.data.project);
+      }
+      setSubject('');
+      setMessage('');
+      setDriveLink('');
+      setPreferredSlot('');
+      setTransactionRef('');
+      setPaidAmountClaimed('');
+      setFiles([]);
+      setFormSuccess(
+        res.message ||
+          'Sent! Your instructions and any attached files were emailed directly to R Tech Solutions.'
+      );
+    } catch (err) {
+      setFormError(
+        err.response?.data?.message ||
+          'Could not submit your instruction right now. Please try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const inputBaseClass =
+    'w-full py-2.5 px-3.5 rounded-xl bg-[#f8fafc] border border-slate-200 text-xs font-medium text-slate-800 focus:bg-white focus:border-[#162467] focus:ring-2 focus:ring-[#162467]/10 outline-none transition-all placeholder:text-slate-400';
+
+  return (
+    <div className="space-y-5">
+      {/* Workspace Hero Banner */}
+      <section className="bg-gradient-to-r from-[#162467] to-[#1e317a] text-white rounded-2xl p-6 md:p-7 shadow-sm space-y-5 print:hidden">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-3 py-1 rounded-full bg-white/15 text-cyan-200 text-[10px] font-bold uppercase tracking-wider">
+                INV-{project?.referenceCode}
+              </span>
+              <span className="px-3 py-1 rounded-full bg-teal-400/20 text-teal-100 border border-teal-300/30 text-[10px] font-bold uppercase tracking-wider">
+                {project?.status === 'completed' ? 'Completed' : 'Active Project'}
+              </span>
+              {project?.category && (
+                <span className="px-3 py-1 rounded-full bg-white/10 text-indigo-100 text-[10px] font-semibold">
+                  {project.category}
+                </span>
+              )}
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight">{project?.projectTitle}</h2>
+            <p className="text-xs text-indigo-100/85">
+              Logged in as <strong className="text-white">{student?.name}</strong> ({student?.email} &bull;{' '}
+              {student?.phone})
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={refreshing}
+              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-60"
+            >
+              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-300/30 text-rose-100 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            >
+              <LogOut size={13} />
+              Logout
+            </button>
+          </div>
+        </div>
+
+        {/* 3 Workspace Navigation Tabs */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+          {[
+            { id: 'progress', label: 'Live Progress & Updates', icon: Activity },
+            { id: 'instructions', label: 'Instructions & Mail Upload', icon: FileUp },
+            { id: 'deliverables', label: 'Deliverables & Invoice', icon: FolderGit2 },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                  active
+                    ? 'bg-white text-[#162467] shadow-sm'
+                    : 'bg-white/10 text-indigo-100 hover:bg-white/20'
+                }`}
+              >
+                <Icon size={14} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* TAB 1: LIVE PROGRESS & UPDATES */}
+      {activeTab === 'progress' && (
+        <div className="space-y-5">
+          {/* 6-Step Academic Stage Stepper */}
+          <section className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-[15px] font-bold text-slate-900">Academic Project Stage</h3>
+                <p className="text-xs text-slate-500">
+                  Live stage synced directly from your developer team in TaskMatrix
+                </p>
+              </div>
+              {deadlineDate && (
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                    daysLeft !== null && daysLeft < 5
+                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                      : 'bg-cyan-50 text-teal-800 border border-cyan-100'
+                  }`}
+                >
+                  Deadline: {deadlineDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  {daysLeft !== null && daysLeft >= 0 ? ` (${daysLeft}d left)` : ''}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              {stages.map((stage, idx) => {
+                const isCompleted = idx < currentStageIndex || project?.academicStage === 'completed';
+                const isCurrent = idx === currentStageIndex && project?.academicStage !== 'completed';
+                return (
+                  <div
+                    key={stage.id}
+                    className={`p-3 rounded-xl border text-left space-y-1 transition-all ${
+                      isCurrent
+                        ? 'bg-[#162467] text-white border-[#162467] shadow-sm'
+                        : isCompleted
+                        ? 'bg-teal-50/70 text-teal-900 border-teal-200'
+                        : 'bg-[#f8fafc] text-slate-400 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase">Step {idx + 1}</span>
+                      {isCompleted ? (
+                        <CheckCircle2 size={13} className="text-[#0f766e]" />
+                      ) : isCurrent ? (
+                        <Sparkles size={13} className="text-cyan-300" />
+                      ) : (
+                        <Clock size={12} />
+                      )}
+                    </div>
+                    <p className="text-xs font-bold leading-snug">{stage.label}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Metrics Row */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-3">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>Milestones Done</span>
+                <span className="text-slate-900 font-bold">
+                  {completedMilestones}/{milestones.length} ({milestonePercent}%)
+                </span>
+              </div>
+              <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#162467] transition-all duration-500"
+                  style={{ width: `${milestonePercent}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-3">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>Engineering Tasks</span>
+                <span className="text-slate-900 font-bold">
+                  {project?.progress?.completedTasks || 0}/{project?.progress?.totalTasks || 0} (
+                  {project?.progress?.taskCompletionPercent || 0}%)
+                </span>
+              </div>
+              <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#0f766e] transition-all duration-500"
+                  style={{ width: `${project?.progress?.taskCompletionPercent || 0}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-500">Remaining Balance</p>
+                <p
+                  className={`text-xl font-bold mt-0.5 ${
+                    (project?.remainingAmount || 0) > 0 ? 'text-rose-600' : 'text-[#0f766e]'
+                  }`}
+                >
+                  {formatINR(project?.remainingAmount || 0)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory('payment_update');
+                  setActiveTab('instructions');
+                }}
+                className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold"
+              >
+                Update Payment
+              </button>
+            </div>
+          </div>
+
+          {/* Developer Updates Feed + Milestones */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[15px] font-bold text-slate-900 flex items-center gap-2">
+                  <MessageSquare size={16} className="text-[#0f766e]" />
+                  Developer Updates
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-400">
+                  {project?.studentUpdates?.length || 0} updates
+                </span>
+              </div>
+
+              {!project?.studentUpdates?.length ? (
+                <div className="p-6 rounded-xl bg-[#f8fafc] border border-slate-200/70 text-center text-xs text-slate-500">
+                  Your developers haven&apos;t posted a status note yet. Need something specific?
+                  Switch to <strong>Instructions &amp; Mail Upload</strong> to message them.
+                </div>
+              ) : (
+                <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                  {project.studentUpdates.map((upd) => (
+                    <div
+                      key={upd.id}
+                      className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-bold text-slate-900">{upd.title}</p>
+                        <span className="text-[10px] font-semibold text-slate-400">
+                          {new Date(upd.createdAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                          })}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                        {upd.message}
+                      </p>
+                      <p className="text-[10px] font-semibold text-[#0f766e]">
+                        Posted by {upd.authorName}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
+              <h3 className="text-[15px] font-bold text-slate-900 flex items-center gap-2">
+                <CheckCircle2 size={16} className="text-[#162467]" />
+                Milestones &amp; Assigned Team
+              </h3>
+
+              <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                {milestones.length === 0 ? (
+                  <p className="text-xs text-slate-500 p-4 rounded-xl bg-[#f8fafc] border border-slate-200/70">
+                    Milestones will appear here once your developer breaks down the project phases.
+                  </p>
+                ) : (
+                  milestones.map((m) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center gap-3 p-3 rounded-xl bg-[#f8fafc] border border-slate-200/70"
+                    >
+                      <CheckCircle2
+                        size={15}
+                        className={m.completed ? 'text-[#0f766e] shrink-0' : 'text-slate-300 shrink-0'}
+                      />
+                      <span
+                        className={`text-xs font-medium ${
+                          m.completed ? 'text-slate-400 line-through' : 'text-slate-800'
+                        }`}
+                      >
+                        {m.text}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Assigned Developers
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {(project?.selectedDevelopers || []).map((dev, idx) => (
+                    <span
+                      key={dev.name}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold ${
+                        idx === 0
+                          ? 'bg-[#162467] text-white'
+                          : 'bg-slate-100 text-slate-800 border border-slate-200'
+                      }`}
+                    >
+                      <UserCheck size={12} />
+                      {toTitleCaseName(dev.name)}
+                      {idx === 0 ? ' (Lead)' : ''}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <Users size={12} />
+                  Registered Group ({project?.studentGroup?.length || 0})
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {(project?.studentGroup || []).map((member, i) => (
+                    <span
+                      key={i}
+                      className="px-3 py-1.5 rounded-xl bg-[#f8fafc] border border-slate-200 text-xs font-medium text-slate-700"
+                    >
+                      {member.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: INSTRUCTIONS & ZERO-STORAGE MAIL UPLOAD */}
+      {activeTab === 'instructions' && (
+        <div className="space-y-5">
+          <section className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[15px] font-bold text-slate-900">
+                  Send Project Instructions &amp; Documents
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Share instructions, base papers, diagrams, or PPT formats. Uploaded files are emailed
+                  directly to R Tech Solutions and are <strong>not saved on the website</strong>.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#0f766e] text-[11px] font-semibold">
+                <Mail size={12} />
+                Direct Email Delivery
+              </span>
+            </div>
+
+            <form onSubmit={handleSubmitInstruction} className="space-y-4">
+              {/* Category Selector */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {REQUEST_CATEGORIES.map((cat) => {
+                  const selected = category === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCategory(cat.id)}
+                      className={`p-3 rounded-xl border text-left transition-all ${
+                        selected
+                          ? 'bg-[#162467]/[0.05] border-[#162467] ring-1 ring-[#162467]/15'
+                          : 'bg-[#f8fafc] border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-slate-900">{cat.label}</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{cat.hint}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="inst-subject" className="block text-xs font-semibold text-slate-700">
+                  Subject / Title *
+                </label>
+                <input
+                  id="inst-subject"
+                  type="text"
+                  required
+                  placeholder="e.g. Updated IEEE Base Paper & Module Changes for Review 1"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className={inputBaseClass}
+                />
+              </div>
+
+              {category === 'review_slot' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="preferred-slot" className="block text-xs font-semibold text-slate-700">
+                    Preferred Date &amp; Time for Demo / Viva Review
+                  </label>
+                  <div className="relative">
+                    <CalendarClock
+                      size={14}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      id="preferred-slot"
+                      type="text"
+                      placeholder="e.g. Tomorrow 4:30 PM - 5:30 PM via Google Meet"
+                      value={preferredSlot}
+                      onChange={(e) => setPreferredSlot(e.target.value)}
+                      className={`${inputBaseClass} pl-9`}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {category === 'payment_update' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-cyan-50/50 border border-cyan-100">
+                  <div className="space-y-1.5">
+                    <label htmlFor="paid-claim" className="block text-xs font-semibold text-slate-700">
+                      Amount Paid Now (₹)
+                    </label>
+                    <div className="relative">
+                      <IndianRupee
+                        size={14}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-teal-700"
+                      />
+                      <input
+                        id="paid-claim"
+                        type="number"
+                        min="0"
+                        placeholder={String(project?.remainingAmount || 1000)}
+                        value={paidAmountClaimed}
+                        onChange={(e) => setPaidAmountClaimed(e.target.value)}
+                        className={`${inputBaseClass} pl-9 bg-white`}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="tx-ref" className="block text-xs font-semibold text-slate-700">
+                      UPI / UTR Transaction Reference
+                    </label>
+                    <input
+                      id="tx-ref"
+                      type="text"
+                      placeholder="e.g. UTR42901847123"
+                      value={transactionRef}
+                      onChange={(e) => setTransactionRef(e.target.value)}
+                      className={`${inputBaseClass} bg-white`}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label htmlFor="inst-message" className="block text-xs font-semibold text-slate-700">
+                  Detailed Instructions / Changes Needed *
+                </label>
+                <textarea
+                  id="inst-message"
+                  rows={4}
+                  required
+                  placeholder="Write exact instructions, guide feedback, required fields/screens, or document format notes..."
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  className={`${inputBaseClass} resize-y`}
+                />
+              </div>
+
+              {/* Zero-Storage Email Attachment Dropzone */}
+              <div className="p-4 rounded-xl border-2 border-dashed border-slate-200 bg-[#f8fafc] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <Paperclip size={14} className="text-[#0f766e]" />
+                      Attach Document(s) to Email (Optional)
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      PDF, DOC/DOCX, PPT/PPTX, TXT, CSV, XLS/XLSX, PNG/JPG/WEBP, ZIP &bull; Max 3 files, 4 MB total
+                    </p>
+                  </div>
+
+                  <label className="px-4 py-2 rounded-xl bg-[#162467] hover:bg-[#111c52] text-white text-xs font-semibold cursor-pointer transition-colors">
+                    Choose File(s)
+                    <input
+                      type="file"
+                      multiple
+                      accept={ALLOWED_ACCEPT}
+                      onChange={handleFilePick}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {files.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                      {files.map((file, idx) => (
+                        <div
+                          key={`${file.name}-${idx}`}
+                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800"
+                        >
+                          <FileText size={13} className="text-[#162467]" />
+                          <span className="max-w-[180px] truncate">{file.name}</span>
+                          <span className="text-[10px] text-slate-400">{formatFileSize(file.size)}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFile(idx)}
+                            className="text-rose-500 hover:text-rose-700"
+                            title="Remove file"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-[11px] font-semibold text-[#0f766e]">
+                      Total selected: {formatFileSize(totalBytes)} / 4.00 MB (emailed directly, not stored)
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="drive-link" className="block text-xs font-semibold text-slate-700">
+                  Google Drive / GitHub Link (Optional — for files larger than 4 MB)
+                </label>
+                <input
+                  id="drive-link"
+                  type="url"
+                  placeholder="https://drive.google.com/..."
+                  value={driveLink}
+                  onChange={(e) => setDriveLink(e.target.value)}
+                  className={inputBaseClass}
+                />
+              </div>
+
+              {formError && (
+                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                  <AlertCircle size={15} className="mt-0.5 shrink-0" />
+                  <span>{formError}</span>
+                </div>
+              )}
+
+              {formSuccess && (
+                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold">
+                  <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
+                  <span>{formSuccess}</span>
+                </div>
+              )}
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-6 py-3 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] text-white font-semibold text-xs shadow-sm flex items-center gap-2 disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Sending to Mail...
+                    </>
+                  ) : (
+                    <>
+                      <Send size={14} />
+                      Send Instruction &amp; Mail Docs
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {/* Sent Instructions & Replies Log */}
+          <section className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
+            <h3 className="text-[15px] font-bold text-slate-900">
+              Your Sent Instructions &amp; Team Replies ({project?.studentRequests?.length || 0})
+            </h3>
+
+            {!project?.studentRequests?.length ? (
+              <p className="text-xs text-slate-500 p-6 rounded-xl bg-[#f8fafc] border border-slate-200/70 text-center">
+                No instructions sent yet. Anything you send above is logged here for tracking.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {project.studentRequests.map((reqItem) => {
+                  const statusMeta =
+                    REQUEST_STATUS_STYLES[reqItem.status] || REQUEST_STATUS_STYLES.pending;
+                  return (
+                    <div
+                      key={reqItem.id}
+                      className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 space-y-2.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">{reqItem.subject}</p>
+                          <p className="text-[11px] text-slate-400">
+                            Sent by {reqItem.submittedByName} &bull;{' '}
+                            {new Date(reqItem.createdAt).toLocaleString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </p>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${statusMeta.cls}`}
+                        >
+                          {statusMeta.label}
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                        {reqItem.message}
+                      </p>
+
+                      {(reqItem.attachmentNames?.length > 0 || reqItem.driveLink) && (
+                        <div className="flex flex-wrap gap-2">
+                          {reqItem.attachmentNames?.map((name, i) => (
+                            <span
+                              key={i}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-medium text-teal-800"
+                            >
+                              <Paperclip size={11} />
+                              Emailed: {name}
+                            </span>
+                          ))}
+                          {reqItem.driveLink && (
+                            <a
+                              href={reqItem.driveLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-[#162467] hover:underline"
+                            >
+                              <ExternalLink size={11} />
+                              External Link
+                            </a>
+                          )}
+                        </div>
+                      )}
+
+                      {reqItem.developerReply && (
+                        <div className="p-3 rounded-xl bg-white border border-teal-200/80 space-y-1">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#0f766e]">
+                            Reply from {reqItem.repliedByName || COMPANY_INFO.name}
+                          </p>
+                          <p className="text-xs text-slate-700">{reqItem.developerReply}</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 3: DELIVERABLES & INVOICE */}
+      {activeTab === 'deliverables' && (
+        <div className="space-y-5">
+          <section className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-4 print:hidden">
+            <div>
+              <h3 className="text-[15px] font-bold text-slate-900">Deliverables Vault</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Links published by your developer team as milestones finish
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* Live Demo */}
+              <div className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-cyan-50 text-[#0f766e] flex items-center justify-center shrink-0">
+                    <Globe size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900">Live Preview URL</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {project?.deliverables?.liveDemoUrl || 'Not published yet'}
+                    </p>
+                  </div>
+                </div>
+                {project?.deliverables?.liveDemoUrl && (
+                  <a
+                    href={project.deliverables.liveDemoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 flex items-center gap-1"
+                  >
+                    Open
+                    <ExternalLink size={12} />
+                  </a>
+                )}
+              </div>
+
+              {/* GitHub Repo (respects full payment lock) */}
+              <div className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-slate-200/70 text-[#162467] flex items-center justify-center shrink-0">
+                    {project?.deliverables?.githubLocked ? <Lock size={17} /> : <FolderGit2 size={17} />}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900">Source Code / GitHub</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {project?.deliverables?.githubLocked
+                        ? `Unlocks once balance (${formatINR(project?.remainingAmount)}) is cleared`
+                        : project?.deliverables?.githubUrl || 'Not published yet'}
+                    </p>
+                  </div>
+                </div>
+                {!project?.deliverables?.githubLocked && project?.deliverables?.githubUrl && (
+                  <a
+                    href={project.deliverables.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 flex items-center gap-1"
+                  >
+                    Repo
+                    <ExternalLink size={12} />
+                  </a>
+                )}
+              </div>
+
+              {/* Docs / PPT */}
+              <div className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-indigo-50 text-[#162467] flex items-center justify-center shrink-0">
+                    <FileText size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900">Report / Synopsis / PPT</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {project?.deliverables?.docsUrl || 'Not published yet'}
+                    </p>
+                  </div>
+                </div>
+                {project?.deliverables?.docsUrl && (
+                  <a
+                    href={project.deliverables.docsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 flex items-center gap-1"
+                  >
+                    Open
+                    <ExternalLink size={12} />
+                  </a>
+                )}
+              </div>
+
+              {/* Video Walkthrough */}
+              <div className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200/80 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                    <Video size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900">Demo Video Walkthrough</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {project?.deliverables?.videoUrl || 'Not published yet'}
+                    </p>
+                  </div>
+                </div>
+                {project?.deliverables?.videoUrl && (
+                  <a
+                    href={project.deliverables.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-[#162467] text-white text-xs font-semibold shrink-0 flex items-center gap-1"
+                  >
+                    Watch
+                    <ExternalLink size={12} />
+                  </a>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {project?.receipt && <InvoiceView receipt={project.receipt} hideReset />}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default StudentWorkspace;
