@@ -1,10 +1,12 @@
 // WhatsApp-style Notification Helper:
-// - Persistent singleton AudioContext unlocked on first user gesture (so Chrome never blocks sound inside polling intervals)
-// - Native Chrome desktop Notification API support
+// - Persistent singleton AudioContext unlocked on first user gesture
+// - Service Worker registration for reliable Desktop + Android Chrome notifications
+// - Fallback to window.Notification if SW is not active yet
 // - Browser tab title unread badge helper
 
 let sharedAudioCtx = null;
 let audioUnlocked = false;
+let swRegPromise = null;
 const SOUND_PREF_KEY = 'rtech_portal_notif_sound_enabled';
 
 const getAudioContext = () => {
@@ -15,6 +17,19 @@ const getAudioContext = () => {
     sharedAudioCtx = new AudioCtx();
   }
   return sharedAudioCtx;
+};
+
+export const ensureServiceWorker = () => {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+    return Promise.resolve(null);
+  }
+  if (!swRegPromise) {
+    swRegPromise = navigator.serviceWorker
+      .register('/sw.js')
+      .then((reg) => navigator.serviceWorker.ready.catch(() => reg))
+      .catch(() => null);
+  }
+  return swRegPromise;
 };
 
 export const isSoundEnabled = () => {
@@ -57,6 +72,7 @@ export const unlockNotificationAudio = () => {
 if (typeof window !== 'undefined') {
   const onFirstGesture = () => {
     unlockNotificationAudio();
+    ensureServiceWorker();
     window.removeEventListener('pointerdown', onFirstGesture, true);
     window.removeEventListener('keydown', onFirstGesture, true);
   };
@@ -74,6 +90,7 @@ export const getNotificationPermission = () => {
 
 export const requestNotificationPermission = async () => {
   unlockNotificationAudio();
+  await ensureServiceWorker();
   if (!isNotificationSupported()) return 'unsupported';
   try {
     return await Notification.requestPermission();
@@ -120,13 +137,30 @@ export const playNotificationChime = (force = false) => {
   }
 };
 
-export const showNativeNotification = ({ title, body, tag, onClick }) => {
-  if (!isNotificationSupported() || Notification.permission !== 'granted') return null;
+export const showNativeNotification = async ({ title, body, tag, url, onClick }) => {
+  if (!isNotificationSupported()) return { shown: false, reason: 'unsupported' };
+  if (Notification.permission !== 'granted') return { shown: false, reason: Notification.permission };
+
+  try {
+    const reg = await ensureServiceWorker();
+    if (reg && typeof reg.showNotification === 'function') {
+      await reg.showNotification(title, {
+        body,
+        tag: tag || `rtech-portal-${Date.now()}`,
+        renotify: true,
+        silent: false,
+        data: { url: url || '/' },
+      });
+      return { shown: true, via: 'sw' };
+    }
+  } catch {
+    // Fall through to window.Notification
+  }
+
   try {
     const note = new Notification(title, {
       body,
       tag: tag || `rtech-portal-${Date.now()}`,
-      silent: true,
       requireInteraction: false,
     });
     note.onclick = () => {
@@ -138,9 +172,9 @@ export const showNativeNotification = ({ title, body, tag, onClick }) => {
       if (typeof onClick === 'function') onClick();
       note.close();
     };
-    return note;
-  } catch {
-    return null;
+    return { shown: true, via: 'window' };
+  } catch (err) {
+    return { shown: false, reason: err?.message || 'failed' };
   }
 };
 

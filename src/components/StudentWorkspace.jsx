@@ -365,12 +365,31 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 unlockNotificationAudio();
                 playNotificationChime(true);
+                let perm = notifPermission;
+                if (perm === 'default') {
+                  perm = await requestNotificationPermission();
+                  setNotifPermission(perm);
+                }
+                const nativeRes = await showNativeNotification({
+                  title: 'R Tech Student Portal Test',
+                  body: 'Chrome notifications & sound are working!',
+                  tag: `rtech-test-${Date.now()}`,
+                  url: '/',
+                });
+                const body =
+                  perm === 'denied'
+                    ? 'In-app sound works, but Chrome notifications are BLOCKED. Allow Notifications in the site settings (lock icon near URL).'
+                    : perm === 'unsupported'
+                      ? 'In-app sound works. Native notifications are not supported in this browser.'
+                      : nativeRes?.shown
+                        ? 'In-app alert, sound, and Chrome notification all fired!'
+                        : 'In-app alert & sound fired!';
                 pushStudentAlert({
-                  title: 'Live Alert Sound Ready',
-                  body: 'You will hear this chime whenever R Tech Solutions replies or updates your project.',
+                  title: perm === 'denied' ? 'Chrome Alerts Blocked' : 'Live Alert Test',
+                  body,
                   tab: 'progress',
                   tag: `rtech-test-${Date.now()}`,
                   incrementUnread: false,
