@@ -51,6 +51,7 @@ const REQUEST_CATEGORIES = [
 
 const REQUEST_STATUS_STYLES = {
   pending: { label: 'Pending Review', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  reviewed: { label: 'Reviewed', cls: 'bg-blue-50 text-blue-800 border-blue-200' },
   in_progress: { label: 'In Progress', cls: 'bg-cyan-50 text-cyan-800 border-cyan-200' },
   completed: { label: 'Completed', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   extra_scope: { label: 'Extra Scope', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
@@ -895,8 +896,12 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
             ) : (
               <div className="space-y-3">
                 {project.studentRequests.map((reqItem) => {
+                  const effectiveStatus =
+                    reqItem.status === 'pending' && reqItem.developerReply?.trim()
+                      ? 'reviewed'
+                      : reqItem.status;
                   const statusMeta =
-                    REQUEST_STATUS_STYLES[reqItem.status] || REQUEST_STATUS_STYLES.pending;
+                    REQUEST_STATUS_STYLES[effectiveStatus] || REQUEST_STATUS_STYLES.pending;
                   return (
                     <div
                       key={reqItem.id}
