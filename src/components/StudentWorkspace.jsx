@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Activity,
+  Bell,
+  BellRing,
   FileUp,
   FolderGit2,
   LogOut,
@@ -23,9 +25,16 @@ import {
   FileText,
   Video,
   Globe,
+  X,
 } from 'lucide-react';
 import { COMPANY_INFO, formatINR, toTitleCaseName } from '../constants/company';
-import { submitStudentInstruction } from '../utils/studentPortalApi';
+import { submitStudentInstruction, fetchStudentProject } from '../utils/studentPortalApi';
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+  playNotificationChime,
+  showNativeNotification,
+} from '../utils/browserNotifications';
 import InvoiceView from './InvoiceView';
 
 const MAX_FILES = 3;
@@ -67,6 +76,127 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
+
+  // Live Chrome + WhatsApp-style in-app notifications for students
+  const [notifPermission, setNotifPermission] = useState(() => getNotificationPermission());
+  const [toastAlert, setToastAlert] = useState(null);
+  const seenSnapshotRef = useRef(null);
+  const toastTimerRef = useRef(null);
+
+  const pushStudentAlert = ({ title, body, tab = 'progress', tag }) => {
+    playNotificationChime();
+    setToastAlert({ title, body, tab });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastAlert(null);
+    }, 7500);
+    showNativeNotification({
+      title,
+      body,
+      tag: tag || `rtech-stu-${Date.now()}`,
+      onClick: () => {
+        setActiveTab(tab);
+        setToastAlert(null);
+      },
+    });
+  };
+
+  const handleEnableAlerts = async () => {
+    const result = await requestNotificationPermission();
+    setNotifPermission(result);
+    if (result === 'granted') {
+      pushStudentAlert({
+        title: 'Live Alerts Enabled',
+        body: 'You will get instant alerts whenever your developer team posts updates or changes status.',
+        tab: 'progress',
+        tag: 'rtech-stu-enabled',
+      });
+    }
+  };
+
+  // Seed initial snapshot & silently poll every 12s for live updates from TaskMatrix
+  useEffect(() => {
+    if (!token) return undefined;
+
+    const buildSnapshot = (proj) => ({
+      updateIds: new Set((proj?.studentUpdates || []).map((u) => u.id)),
+      stage: proj?.academicStage || '',
+      reqStatuses: Object.fromEntries(
+        (proj?.studentRequests || []).map((r) => [r.id, r.status])
+      ),
+    });
+
+    if (!seenSnapshotRef.current && project) {
+      seenSnapshotRef.current = buildSnapshot(project);
+    }
+
+    const pollUpdates = async () => {
+      try {
+        const res = await fetchStudentProject(token);
+        const fresh = res.data?.project;
+        if (!fresh) return;
+
+        const prev = seenSnapshotRef.current;
+        if (prev) {
+          const newUpdate = (fresh.studentUpdates || []).find(
+            (u) => !prev.updateIds.has(u.id)
+          );
+          const stageChanged =
+            prev.stage && fresh.academicStage && prev.stage !== fresh.academicStage;
+          const changedReq = (fresh.studentRequests || []).find(
+            (r) => prev.reqStatuses[r.id] && prev.reqStatuses[r.id] !== r.status
+          );
+
+          if (newUpdate) {
+            pushStudentAlert({
+              title: `${fresh.projectTitle || 'Project Update'}: ${newUpdate.title}`,
+              body: newUpdate.message,
+              tab: 'progress',
+              tag: `rtech-upd-${newUpdate.id}`,
+            });
+          } else if (stageChanged) {
+            const label =
+              (fresh.stages || []).find((s) => s.id === fresh.academicStage)?.label ||
+              fresh.academicStage;
+            pushStudentAlert({
+              title: `${fresh.projectTitle || 'Project'} Stage Updated`,
+              body: `Your project moved to: ${label}`,
+              tab: 'progress',
+              tag: `rtech-stage-${fresh.academicStage}`,
+            });
+          } else if (changedReq) {
+            const statusLabel =
+              REQUEST_STATUS_STYLES[changedReq.status]?.label || changedReq.status;
+            pushStudentAlert({
+              title: `Request Status: ${statusLabel}`,
+              body: `"${changedReq.subject}" was updated by R Tech Solutions.`,
+              tab: 'instructions',
+              tag: `rtech-req-${changedReq.id}-${changedReq.status}`,
+            });
+          }
+        }
+
+        seenSnapshotRef.current = buildSnapshot(fresh);
+        onProjectUpdate(fresh);
+      } catch {
+        // Ignore transient network errors during background polling
+      }
+    };
+
+    const interval = setInterval(pollUpdates, 12000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        pollUpdates();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, [token]);
 
   const totalBytes = useMemo(
     () => files.reduce((sum, f) => sum + (f.size || 0), 0),
@@ -194,6 +324,22 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {notifPermission === 'default' && (
+              <button
+                type="button"
+                onClick={handleEnableAlerts}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-300/40 text-emerald-100 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors"
+              >
+                <BellRing size={14} />
+                Enable Alerts
+              </button>
+            )}
+            {notifPermission === 'granted' && (
+              <span className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-300/30 text-emerald-200 text-xs font-semibold inline-flex items-center gap-1.5">
+                <Bell size={13} />
+                Alerts On
+              </span>
+            )}
             <button
               type="button"
               onClick={onRefresh}
@@ -943,6 +1089,47 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
           </section>
 
           {project?.receipt && <InvoiceView receipt={project.receipt} hideReset />}
+        </div>
+      )}
+
+      {/* WhatsApp-style In-App Floating Notification Toast */}
+      {toastAlert && (
+        <div className="fixed bottom-5 right-5 z-[120] w-[calc(100vw-2.5rem)] max-w-sm bg-white border border-slate-200 shadow-2xl rounded-2xl overflow-hidden print:hidden">
+          <div className="h-1 bg-gradient-to-r from-[#162467] via-[#0f766e] to-[#10b981]" />
+          <div className="p-4 flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-[#0f766e] flex items-center justify-center shrink-0">
+              <BellRing size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#0f766e]">
+                  Live Update &bull; R Tech Solutions
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setToastAlert(null)}
+                  className="text-slate-400 hover:text-slate-700"
+                  aria-label="Dismiss notification"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="text-xs font-bold text-slate-900 mt-0.5 truncate">{toastAlert.title}</p>
+              <p className="text-xs text-slate-600 mt-0.5 line-clamp-2 leading-snug">
+                {toastAlert.body}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab(toastAlert.tab || 'progress');
+                  setToastAlert(null);
+                }}
+                className="mt-2.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#162467] hover:bg-[#111c52] text-white text-[11px] font-semibold transition-colors"
+              >
+                View Update &rarr;
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
