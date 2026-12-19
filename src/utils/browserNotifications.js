@@ -1,4 +1,68 @@
-// Lightweight Chrome Browser Notification + WhatsApp-style chime helper (zero external assets)
+// WhatsApp-style Notification Helper:
+// - Persistent singleton AudioContext unlocked on first user gesture (so Chrome never blocks sound inside polling intervals)
+// - Native Chrome desktop Notification API support
+// - Browser tab title unread badge helper
+
+let sharedAudioCtx = null;
+let audioUnlocked = false;
+const SOUND_PREF_KEY = 'rtech_portal_notif_sound_enabled';
+
+const getAudioContext = () => {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx) {
+    sharedAudioCtx = new AudioCtx();
+  }
+  return sharedAudioCtx;
+};
+
+export const isSoundEnabled = () => {
+  try {
+    const stored = localStorage.getItem(SOUND_PREF_KEY);
+    return stored === null ? true : stored === '1';
+  } catch {
+    return true;
+  }
+};
+
+export const setSoundEnabled = (enabled) => {
+  try {
+    localStorage.setItem(SOUND_PREF_KEY, enabled ? '1' : '0');
+  } catch {
+    // ignore
+  }
+};
+
+export const unlockNotificationAudio = () => {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+  if (!audioUnlocked) {
+    try {
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(ctx.destination);
+      src.start(0);
+      audioUnlocked = true;
+    } catch {
+      // ignore
+    }
+  }
+};
+
+if (typeof window !== 'undefined') {
+  const onFirstGesture = () => {
+    unlockNotificationAudio();
+    window.removeEventListener('pointerdown', onFirstGesture, true);
+    window.removeEventListener('keydown', onFirstGesture, true);
+  };
+  window.addEventListener('pointerdown', onFirstGesture, true);
+  window.addEventListener('keydown', onFirstGesture, true);
+}
 
 export const isNotificationSupported = () =>
   typeof window !== 'undefined' && 'Notification' in window;
@@ -9,6 +73,7 @@ export const getNotificationPermission = () => {
 };
 
 export const requestNotificationPermission = async () => {
+  unlockNotificationAudio();
   if (!isNotificationSupported()) return 'unsupported';
   try {
     return await Notification.requestPermission();
@@ -17,35 +82,41 @@ export const requestNotificationPermission = async () => {
   }
 };
 
-export const playNotificationChime = () => {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
+export const playNotificationChime = (force = false) => {
+  if (!force && !isSoundEnabled()) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
 
-    [
-      { freq: 587.33, start: 0, dur: 0.14 },
-      { freq: 880, start: 0.12, dur: 0.22 },
-    ].forEach(({ freq, start, dur }) => {
+  const run = () => {
+    const now = ctx.currentTime;
+    const notes = [
+      { freq: 659.25, slideTo: 880, start: 0.0, dur: 0.11, vol: 0.22 },
+      { freq: 987.77, slideTo: 1318.5, start: 0.11, dur: 0.2, vol: 0.18 },
+    ];
+    notes.forEach(({ freq, slideTo, start, dur, vol }) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
+      osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now + start);
+      osc.frequency.exponentialRampToValueAtTime(slideTo, now + start + 0.05);
       gain.gain.setValueAtTime(0.001, now + start);
-      gain.gain.exponentialRampToValueAtTime(0.11, now + start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now + start);
       osc.stop(now + start + dur + 0.02);
     });
+  };
 
-    setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 600);
+  try {
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(run).catch(() => {});
+    } else {
+      run();
+    }
   } catch {
-    // Ignore autoplay restrictions gracefully
+    // Ignore playback errors gracefully
   }
 };
 
@@ -55,6 +126,7 @@ export const showNativeNotification = ({ title, body, tag, onClick }) => {
     const note = new Notification(title, {
       body,
       tag: tag || `rtech-portal-${Date.now()}`,
+      silent: true,
       requireInteraction: false,
     });
     note.onclick = () => {
@@ -70,4 +142,9 @@ export const showNativeNotification = ({ title, body, tag, onClick }) => {
   } catch {
     return null;
   }
+};
+
+export const setTabBadge = (count, baseTitle) => {
+  if (typeof document === 'undefined') return;
+  document.title = count > 0 ? `(${count}) ${baseTitle}` : baseTitle;
 };

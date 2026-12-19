@@ -3,6 +3,8 @@ import {
   Activity,
   Bell,
   BellRing,
+  Volume2,
+  VolumeX,
   FileUp,
   FolderGit2,
   LogOut,
@@ -34,6 +36,10 @@ import {
   requestNotificationPermission,
   playNotificationChime,
   showNativeNotification,
+  isSoundEnabled,
+  setSoundEnabled,
+  setTabBadge,
+  unlockNotificationAudio,
 } from '../utils/browserNotifications';
 import InvoiceView from './InvoiceView';
 
@@ -80,12 +86,30 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
 
   // Live Chrome + WhatsApp-style in-app notifications for students
   const [notifPermission, setNotifPermission] = useState(() => getNotificationPermission());
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const [unreadCount, setUnreadCount] = useState(0);
   const [toastAlert, setToastAlert] = useState(null);
   const seenSnapshotRef = useRef(null);
   const toastTimerRef = useRef(null);
 
-  const pushStudentAlert = ({ title, body, tab = 'progress', tag }) => {
+  useEffect(() => {
+    setTabBadge(unreadCount, 'R Tech Student Portal');
+    return () => setTabBadge(0, 'R Tech Student Portal');
+  }, [unreadCount]);
+
+  const toggleSound = () => {
+    unlockNotificationAudio();
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+    if (next) playNotificationChime(true);
+  };
+
+  const pushStudentAlert = ({ title, body, tab = 'progress', tag, incrementUnread = true }) => {
     playNotificationChime();
+    if (incrementUnread) {
+      setUnreadCount((c) => c + 1);
+    }
     setToastAlert({ title, body, tab });
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => {
@@ -97,6 +121,7 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
       tag: tag || `rtech-stu-${Date.now()}`,
       onClick: () => {
         setActiveTab(tab);
+        setUnreadCount(0);
         setToastAlert(null);
       },
     });
@@ -325,6 +350,36 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleSound}
+              title={soundOn ? 'Mute alert sound' : 'Unmute alert sound'}
+              className={`min-h-[40px] w-10 rounded-xl border flex items-center justify-center transition-colors ${
+                soundOn
+                  ? 'bg-emerald-500/20 border-emerald-300/35 text-emerald-100 hover:bg-emerald-500/30'
+                  : 'bg-white/10 border-white/15 text-slate-300 hover:bg-white/20'
+              }`}
+              aria-label={soundOn ? 'Mute notification sound' : 'Enable notification sound'}
+            >
+              {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                unlockNotificationAudio();
+                playNotificationChime(true);
+                pushStudentAlert({
+                  title: 'Live Alert Sound Ready',
+                  body: 'You will hear this chime whenever R Tech Solutions replies or updates your project.',
+                  tab: 'progress',
+                  tag: `rtech-test-${Date.now()}`,
+                  incrementUnread: false,
+                });
+              }}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition-colors"
+            >
+              Test Alert
+            </button>
             {notifPermission === 'default' && (
               <button
                 type="button"
@@ -1097,39 +1152,40 @@ const StudentWorkspace = ({ token, student, project, onProjectUpdate, onRefresh,
         </div>
       )}
 
-      {/* WhatsApp-style In-App Floating Notification Toast */}
+      {/* WhatsApp-style In-App Floating Notification Banner (Top-Right) */}
       {toastAlert && (
-        <div className="fixed bottom-5 right-5 z-[120] w-[calc(100vw-2.5rem)] max-w-sm bg-white border border-slate-200 shadow-2xl rounded-2xl overflow-hidden print:hidden">
-          <div className="h-1 bg-gradient-to-r from-[#162467] via-[#0f766e] to-[#10b981]" />
+        <div className="fixed top-4 right-4 z-[160] w-[calc(100vw-2rem)] max-w-sm bg-[#111b21] text-white border border-emerald-500/35 shadow-2xl rounded-2xl overflow-hidden print:hidden">
+          <div className="h-1 bg-gradient-to-r from-[#25D366] via-[#128C7E] to-[#0f766e]" />
           <div className="p-4 flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-[#0f766e] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-full bg-[#25D366]/20 border border-[#25D366]/40 text-[#25D366] flex items-center justify-center shrink-0">
               <BellRing size={18} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#0f766e]">
-                  Live Update &bull; R Tech Solutions
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#25D366]">
+                  R Tech Solutions &bull; Just now
                 </span>
                 <button
                   type="button"
                   onClick={() => setToastAlert(null)}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-slate-400 hover:text-white"
                   aria-label="Dismiss notification"
                 >
                   <X size={14} />
                 </button>
               </div>
-              <p className="text-xs font-bold text-slate-900 mt-0.5 truncate">{toastAlert.title}</p>
-              <p className="text-xs text-slate-600 mt-0.5 line-clamp-2 leading-snug">
+              <p className="text-xs font-bold text-white mt-0.5 truncate">{toastAlert.title}</p>
+              <p className="text-xs text-slate-300 mt-0.5 line-clamp-2 leading-snug">
                 {toastAlert.body}
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab(toastAlert.tab || 'progress');
+                  setUnreadCount(0);
                   setToastAlert(null);
                 }}
-                className="mt-2.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#162467] hover:bg-[#111c52] text-white text-[11px] font-semibold transition-colors"
+                className="mt-2.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#25D366] hover:bg-[#1fb958] text-[#0b141a] text-[11px] font-bold transition-colors"
               >
                 View Update &rarr;
               </button>
